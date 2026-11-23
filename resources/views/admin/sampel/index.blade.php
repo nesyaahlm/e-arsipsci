@@ -6,10 +6,21 @@
         </div>
 
         <div class="d-flex gap-2">
+            <a href="{{ route('admin.sampel.export', request()->only(['cari', 'portofolio_id', 'bagian_id', 'status'])) }}"
+                class="btn btn-outline-success btn-sm fw-semibold px-3 py-2 d-flex align-items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Export Excel
+            </a>
             <form id="form-ajukan" method="POST" action="{{ route('pemusnahan.ajukan') }}">
                 @csrf
                 <input type="hidden" name="tipe" value="sampel">
-                <button type="submit" id="btn-ajukan" class="btn btn-outline-danger btn-sm fw-semibold px-3 py-2" disabled>
+                <button type="submit" id="btn-ajukan" class="btn btn-outline-danger btn-sm fw-semibold px-3 py-2"
+                    disabled>
                     Pemusnahan (<span id="jumlah-pilih">0</span>)
                 </button>
             </form>
@@ -21,34 +32,37 @@
     </div>
 
     @if (session('success'))
-        <div class="alert alert-success alert-dismissible fade show alert-otomatis rounded-3 small py-2 shadow-sm border-0" role="alert">
+        <div class="alert alert-success alert-dismissible fade show alert-otomatis rounded-3 small py-2 shadow-sm border-0"
+            role="alert">
             {{ session('success') }}
             <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Tutup"></button>
         </div>
     @endif
 
     @if (session('error'))
-        <div class="alert alert-danger alert-dismissible fade show alert-otomatis rounded-3 small py-2 shadow-sm border-0" role="alert">
+        <div class="alert alert-danger alert-dismissible fade show alert-otomatis rounded-3 small py-2 shadow-sm border-0"
+            role="alert">
             {{ session('error') }}
             <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Tutup"></button>
         </div>
     @endif
 
     @if ($errors->has('ids') || $errors->has('tipe'))
-        <div class="alert alert-danger alert-dismissible fade show alert-otomatis rounded-3 small py-2 shadow-sm border-0" role="alert">
+        <div class="alert alert-danger alert-dismissible fade show alert-otomatis rounded-3 small py-2 shadow-sm border-0"
+            role="alert">
             {{ $errors->first('ids') ?: $errors->first('tipe') }}
             <button type="button" class="btn-close py-2" data-bs-dismiss="alert" aria-label="Tutup"></button>
         </div>
     @endif
 
-    <form action="{{ route('admin.sampel.index') }}" method="GET"
-          class="card shadow-sm rounded-4 mb-3" style="border: 1.5px solid #cfdedb;">
+    <form action="{{ route('admin.sampel.index') }}" method="GET" class="card shadow-sm rounded-4 mb-3"
+        style="border: 1.5px solid #cfdedb;">
         <div class="card-body p-3">
             <div class="row g-2 align-items-end">
                 <div class="col-12 col-md-4">
                     <label class="form-label small fw-semibold text-secondary mb-1">Cari</label>
-                    <input type="text" name="cari" value="{{ request('cari') }}"
-                           class="form-control form-control-sm" placeholder="Cari kode, nama, shipper, vessel, keterangan, ruang, pengunggah, dll.">
+                    <input type="text" name="cari" value="{{ request('cari') }}" class="form-control form-control-sm"
+                        placeholder="Cari kode, nama, shipper, vessel, keterangan, ruang, pengunggah, dll.">
                 </div>
 
                 <div class="col-12 col-md-3">
@@ -87,7 +101,8 @@
                 <thead style="--bs-table-bg: #e3f1ee; --bs-table-color: #1f5f55; font-size: 0.8rem;">
                     <tr>
                         <th class="py-2 ps-3 text-center" style="width: 44px;">
-                            <input type="checkbox" id="cek-semua" class="form-check-input" title="Pilih semua untuk pemusnahan">
+                            <input type="checkbox" id="cek-semua" class="form-check-input"
+                                title="Pilih semua untuk pemusnahan">
                         </th>
                         <th class="py-2 text-center fw-bold">Kode Sampel</th>
                         <th class="py-2 text-center fw-bold">Nama Sampel</th>
@@ -110,20 +125,22 @@
                             ][$item->status] ?? 'bg-light text-dark';
 
                             $daftarKeterangan = collect([$item->keterangan_1, $item->keterangan_2, $item->keterangan_3])
-                                ->map(fn ($k) => trim((string) $k))
-                                ->filter(fn ($k) => $k !== '' && $k !== '-');
+                                ->map(fn($k) => trim((string) $k))
+                                ->filter(fn($k) => $k !== '' && $k !== '-');
                         @endphp
                         <tr>
                             <td class="ps-3 py-2 text-center">
-                                <input type="checkbox" class="form-check-input cek-item" name="ids[]" value="{{ $item->id }}" form="form-ajukan" @disabled($item->status === 'pemusnahan')>
+                                <input type="checkbox" class="form-check-input cek-item" name="ids[]"
+                                    value="{{ $item->id }}" form="form-ajukan" @disabled($item->status === 'pemusnahan')>
                             </td>
 
-                            <td class="py-2 fw-bold text-dark font-monospace text-nowrap" style="font-size: 0.78rem;">{{ $item->kode_sampel }}</td>
+                            <td class="py-2 fw-bold text-dark font-monospace text-nowrap" style="font-size: 0.78rem;">
+                                {{ $item->kode_sampel }}</td>
 
                             <td class="py-2">
                                 <a href="{{ route('admin.sampel.show', $item) }}"
-                                   class="fw-semibold text-success link-success link-underline link-underline-opacity-75"
-                                   title="Lihat detail">{{ $item->nama_sampel }}</a>
+                                    class="fw-semibold text-success link-success link-underline link-underline-opacity-75"
+                                    title="Lihat detail">{{ $item->nama_sampel }}</a>
                             </td>
 
                             <td class="py-2 text-center">{{ $item->portofolio->nama ?? $item->bagian->nama ?? '-' }}</td>
@@ -156,34 +173,41 @@
                             <td class="py-2">{{ $item->pengunggah->name ?? '-' }}</td>
                             <td class="py-2 text-center pe-3">
                                 <div class="d-flex justify-content-center gap-1">
-                                    <a href="{{ route('admin.sampel.cetak-label', $item->id) }}"
-                                       target="_blank"
-                                       class="btn btn-outline-success d-flex align-items-center justify-content-center p-0"
-                                       style="width: 30px; height: 30px;" title="Cetak Label">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <a href="{{ route('admin.sampel.cetak-label', $item->id) }}" target="_blank"
+                                        class="btn btn-outline-success d-flex align-items-center justify-content-center p-0"
+                                        style="width: 30px; height: 30px;" title="Cetak Label">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                                            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                            stroke-linejoin="round">
                                             <polyline points="6 9 6 2 18 2 18 9"></polyline>
-                                            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+                                            <path
+                                                d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2">
+                                            </path>
                                             <rect x="6" y="14" width="12" height="8"></rect>
                                         </svg>
                                     </a>
 
                                     <a href="{{ route('admin.sampel.edit', $item->id) }}"
-                                       class="btn btn-outline-primary d-flex align-items-center justify-content-center p-0"
-                                       style="width: 30px; height: 30px;" title="Edit">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        class="btn btn-outline-primary d-flex align-items-center justify-content-center p-0"
+                                        style="width: 30px; height: 30px;" title="Edit">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24"
+                                            fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                            stroke-linejoin="round">
                                             <path d="M12 20h9"></path>
                                             <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
                                         </svg>
                                     </a>
 
                                     <form action="{{ route('admin.sampel.destroy', $item) }}" method="POST"
-                                          data-konfirmasi="Sampel {{ $item->kode_sampel }} akan dihapus.">
+                                        data-konfirmasi="Sampel {{ $item->kode_sampel }} akan dihapus.">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit"
-                                                class="btn btn-outline-danger d-flex align-items-center justify-content-center p-0"
-                                                style="width: 30px; height: 30px;" title="Hapus">
-                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            class="btn btn-outline-danger d-flex align-items-center justify-content-center p-0"
+                                            style="width: 30px; height: 30px;" title="Hapus">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14"
+                                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                                stroke-linecap="round" stroke-linejoin="round">
                                                 <polyline points="3 6 5 6 21 6"></polyline>
                                                 <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
                                                 <path d="M10 11v6M14 11v6"></path>

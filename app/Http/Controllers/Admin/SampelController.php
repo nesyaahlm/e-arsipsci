@@ -8,6 +8,7 @@ use App\Models\Cabang;
 use App\Models\Sampel;
 use App\Models\Portofolio;
 use App\Models\KodeSurat;
+use App\Support\RekapExcel;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -106,6 +107,71 @@ class SampelController extends Controller
             'daftarBagian' => $daftarPortofolio->isNotEmpty() ? $daftarPortofolio : $daftarBagian,
             'daftarPortofolio' => $daftarPortofolio,
         ]);
+    }
+
+    public function export(Request $request)
+    {
+        $daftar = $this->queryFilter($request)->get();
+
+        $kolom = [
+            ['judul' => 'Kode Sampel', 'lebar' => 18],
+            ['judul' => 'Nama Sampel', 'lebar' => 30],
+            ['judul' => 'Portofolio', 'lebar' => 30],
+            ['judul' => 'Klasifikasi', 'lebar' => 34],
+            ['judul' => 'Status', 'lebar' => 14],
+            ['judul' => 'Shipper', 'lebar' => 24],
+            ['judul' => 'Vessel', 'lebar' => 22],
+            ['judul' => 'Tanggal Pengambilan', 'lebar' => 20],
+            ['judul' => 'Tahun Arsip', 'lebar' => 16],
+            ['judul' => 'Tempat Pengambilan', 'lebar' => 26],
+            ['judul' => 'Keterangan', 'lebar' => 30],
+            ['judul' => 'Tanggal Masuk Arsip', 'lebar' => 20],
+            ['judul' => 'No. Rak', 'lebar' => 12],
+            ['judul' => 'No. Tingkat', 'lebar' => 12],
+            ['judul' => 'Ruang Arsip', 'lebar' => 22],
+            ['judul' => 'Diunggah Oleh', 'lebar' => 22],
+            ['judul' => 'Deskripsi', 'lebar' => 38],
+        ];
+
+        $baris = $daftar->map(function ($s) {
+            $keterangan = collect([$s->keterangan_1, $s->keterangan_2, $s->keterangan_3])
+                ->map(fn ($k) => trim((string) $k))
+                ->filter(fn ($k) => $k !== '' && $k !== '-')
+                ->implode('; ');
+
+            return [
+                $s->kode_sampel,
+                $s->nama_sampel,
+                $s->portofolio->nama ?? $s->bagian->nama ?? '-',
+                $s->kodeSurat ? $s->kodeSurat->kode . ' - ' . $s->kodeSurat->nama : '-',
+                ucfirst((string) $s->status),
+                $s->shipper ?: '-',
+                $s->vessel ?: '-',
+                $s->tanggal_pengambilan?->format('d/m/Y') ?? '-',
+                $s->label_tahun,
+                $s->tempat_pengambilan ?: '-',
+                $keterangan !== '' ? $keterangan : '-',
+                $s->tanggal_masuk_arsip?->format('d/m/Y') ?? '-',
+                $s->nomor_ruang_arsip ?: '-',
+                $s->nomor_tingkat_arsip ?: '-',
+                $s->nama_ruang_arsip ?: '-',
+                $s->pengunggah->name ?? '-',
+                $s->deskripsi ?: '-',
+            ];
+        });
+
+        $keterangan = 'Diunduh: ' . now('Asia/Jakarta')->format('d/m/Y H:i')
+            . ' | Filter: ' . $this->keteranganFilter($request)
+            . ' | Total: ' . $daftar->count() . ' sampel';
+
+        return RekapExcel::unduh(
+            'rekap-sampel-' . now('Asia/Jakarta')->format('Ymd-His') . '.xlsx',
+            'Rekap Sampel',
+            'Rekap Arsip Sampel',
+            $keterangan,
+            $kolom,
+            $baris
+        );
     }
 
     public function show(Sampel $sampel): View
@@ -342,6 +408,80 @@ class SampelController extends Controller
         return redirect()
             ->route('admin.sampel.index')
             ->with('success', 'Sampel ' . $kode . ' berhasil dihapus.');
+    }
+
+    private function queryFilter(Request $request)
+    {
+        $cari = trim((string) $request->input('cari'));
+
+        return Sampel::with(['portofolio', 'bagian', 'kodeSurat', 'pengunggah'])
+            ->when($cari !== '', function ($query) use ($cari) {
+                $query->where(function ($q) use ($cari) {
+                    $kolom = [
+                        'kode_sampel',
+                        'nama_sampel',
+                        'shipper',
+                        'vessel',
+                        'bill_of_lading',
+                        'tempat_pengambilan',
+                        'analysis_for',
+                        'keterangan_1',
+                        'keterangan_2',
+                        'keterangan_3',
+                        'nomor_ruang_arsip',
+                        'nama_ruang_arsip',
+                        'deskripsi',
+                        'tanggal_pengambilan',
+                        'tanggal_masuk_arsip',
+                    ];
+
+                    foreach ($kolom as $nama) {
+                        $q->orWhere($nama, 'like', "%{$cari}%");
+                    }
+
+                    $q->orWhereHas('portofolio', function ($p) use ($cari) {
+                        $p->where('nama', 'like', "%{$cari}%");
+                    })->orWhereHas('bagian', function ($b) use ($cari) {
+                        $b->where('nama', 'like', "%{$cari}%");
+                    })->orWhereHas('pengunggah', function ($u) use ($cari) {
+                        $u->where('name', 'like', "%{$cari}%");
+                    });
+                });
+            })
+            ->when($request->filled('portofolio_id'), function ($query) use ($request) {
+                $query->where('portofolio_id', $request->input('portofolio_id'));
+            })
+            ->when($request->filled('bagian_id'), function ($query) use ($request) {
+                $query->where(function ($q) use ($request) {
+                    $q->where('portofolio_id', $request->input('bagian_id'))
+                      ->orWhere('bagian_id', $request->input('bagian_id'));
+                });
+            })
+            ->when($request->filled('status'), function ($query) use ($request) {
+                $query->where('status', $request->input('status'));
+            })
+            ->orderByDesc('tanggal_masuk_arsip')
+            ->orderByDesc('id');
+    }
+
+    private function keteranganFilter(Request $request): string
+    {
+        $filter = [];
+
+        if (trim((string) $request->input('cari')) !== '') {
+            $filter[] = 'Cari "' . trim((string) $request->input('cari')) . '"';
+        }
+        if ($request->filled('portofolio_id')) {
+            $filter[] = 'Portofolio ' . (Portofolio::find($request->input('portofolio_id'))?->nama ?? '-');
+        }
+        if ($request->filled('bagian_id')) {
+            $filter[] = 'Bagian ' . (Bagian::find($request->input('bagian_id'))?->nama ?? '-');
+        }
+        if ($request->filled('status')) {
+            $filter[] = 'Status ' . ucfirst((string) $request->input('status'));
+        }
+
+        return $filter ? implode(', ', $filter) : 'Semua data';
     }
 
     private function aturan(?int $abaikanId = null): array
