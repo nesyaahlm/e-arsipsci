@@ -1,4 +1,4 @@
-    @if (session('success'))
+@if (session('success'))
         <div class="alert alert-success alert-dismissible fade show rounded-3 small mb-4 shadow-sm border-0 d-flex align-items-center justify-content-between" style="background-color: #e8f5e9; color: #1e4620;" role="alert">
             <div class="d-flex align-items-center gap-2">
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="flex-shrink-0">
@@ -133,31 +133,11 @@
                                     <small class="text-muted" style="font-size: 0.72rem;" data-file-hint>Format: PDF, DOCX, XLSX (Maks. 20MB)</small>
                                 </div>
 
-                                <div class="col-12 col-md-6 col-lg-3">
-                                    <label for="nomor_rak" class="form-label small fw-semibold text-secondary">Nomor Rak</label>
-                                    <input type="text" id="nomor_rak" name="nomor_rak" value="{{ old('nomor_rak') }}" maxlength="30" class="form-control rounded-3 @error('nomor_rak') is-invalid @enderror" placeholder="Contoh: 01">
-                                    @error('nomor_rak')
-                                        <div class="invalid-feedback">{{ $message }}</div>
-                                    @enderror
+                                <div class="col-12">
+                                    <x-pilih-lokasi :rak="old('nomor_rak')" :tingkat="old('no_tingkat')" :box="old('no_box')" />
                                 </div>
 
-                                <div class="col-12 col-md-6 col-lg-3">
-                                    <label for="no_tingkat" class="form-label small fw-semibold text-secondary">No. Tingkat</label>
-                                    <input type="text" id="no_tingkat" name="no_tingkat" value="{{ old('no_tingkat') }}" maxlength="30" class="form-control rounded-3 @error('no_tingkat') is-invalid @enderror" placeholder="Contoh: 2">
-                                    @error('no_tingkat')
-                                        <div class="invalid-feedback">{{ $message }}</div>
-                                    @enderror
-                                </div>
-
-                                <div class="col-12 col-md-6 col-lg-3">
-                                    <label for="no_box" class="form-label small fw-semibold text-secondary">No. Box File</label>
-                                    <input type="text" id="no_box" name="no_box" value="{{ old('no_box') }}" maxlength="30" class="form-control rounded-3 @error('no_box') is-invalid @enderror" placeholder="Contoh: 04">
-                                    @error('no_box')
-                                        <div class="invalid-feedback">{{ $message }}</div>
-                                    @enderror
-                                </div>
-
-                                <div class="col-12 col-md-6 col-lg-3">
+                                <div class="col-12 col-md-6">
                                     <label for="tahun_arsip" class="form-label small fw-semibold text-secondary">Tahun</label>
                                     <input type="text" id="tahun_arsip" name="tahun_arsip" value="{{ old('tahun_arsip') }}" maxlength="50" inputmode="numeric" class="form-control rounded-3 @error('tahun_arsip') is-invalid @enderror" placeholder="Contoh: 2026 dan 2027">
                                     @error('tahun_arsip')

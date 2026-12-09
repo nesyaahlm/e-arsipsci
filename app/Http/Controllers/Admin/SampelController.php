@@ -8,6 +8,7 @@ use App\Models\Cabang;
 use App\Models\Sampel;
 use App\Models\Portofolio;
 use App\Models\KodeSurat;
+use App\Models\LokasiSampel;
 use App\Support\RekapExcel;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -208,6 +209,8 @@ class SampelController extends Controller
     {
         $validated = $request->validate($this->aturan(), $this->pesan('Kode sampel sudah terdaftar, gunakan kode lain.'));
 
+        LokasiSampel::pastikanValid($validated);
+
         $data = collect($validated)->except('foto')->all();
         $data['tahun_arsip'] = Sampel::rapikanTahun($data['tahun_arsip'] ?? null);
         $data['foto_path'] = $request->hasFile('foto')
@@ -219,7 +222,7 @@ class SampelController extends Controller
 
         $kodeSurat = !empty($data['kode_surat_id']) ? KodeSurat::find($data['kode_surat_id']) : null;
         $portofolio = Portofolio::find($data['portofolio_id'] ?? null);
-        
+
         if (!empty($data['tanggal_masuk_arsip'])) {
             $tgl = Carbon::parse($data['tanggal_masuk_arsip']);
             if ($kodeSurat && !empty($kodeSurat->retensi_aktif)) {
@@ -289,6 +292,8 @@ class SampelController extends Controller
         $sampel = Sampel::findOrFail($id);
 
         $validated = $request->validate($this->aturan((int) $id), $this->pesan('Kode sampel sudah digunakan sampel lain.'));
+
+        LokasiSampel::pastikanValid($validated, $sampel);
 
         $data = collect($validated)->except('foto')->all();
         $data['tahun_arsip'] = Sampel::rapikanTahun($data['tahun_arsip'] ?? null);

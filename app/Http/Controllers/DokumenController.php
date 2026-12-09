@@ -125,8 +125,8 @@ class DokumenController extends Controller
             'tanggal_dokumen' => ['required', 'date'],
             'unit' => ['nullable', 'string', 'max:100'],
             'nomor_rak' => ['nullable', 'string', 'max:50'],
-            'no_tingkat' => ['nullable', 'string', 'max:50'],
-            'no_box' => ['nullable', 'string', 'max:50'],
+            'no_tingkat' => ['nullable', 'required_with:nomor_rak', 'string', 'max:50'],
+            'no_box' => ['nullable', 'required_with:no_tingkat', 'string', 'max:50'],
             'deskripsi' => ['nullable', 'string'],
             'file_dokumen' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg', 'max:20480'],
         ], [
@@ -134,6 +134,8 @@ class DokumenController extends Controller
             'bagian_id.required' => 'Bagian wajib dipilih.',
             'bagian_id.exists' => 'Bagian yang dipilih tidak ditemukan.',
             'tanggal_dokumen.required' => 'Tanggal dokumen wajib diisi.',
+            'no_tingkat.required_with' => 'Nomor tingkat wajib dipilih.',
+            'no_box.required_with' => 'Nomor box wajib dipilih.',
             'file_dokumen.required' => 'Berkas file dokumen wajib diunggah.',
             'file_dokumen.mimes' => 'Format berkas harus berupa PDF, DOC, DOCX, XLS, XLSX, PNG, atau JPG.',
             'file_dokumen.max' => 'Ukuran berkas file dokumen melebihi batas maksimal 20 MB.',
@@ -214,6 +216,9 @@ class DokumenController extends Controller
                 'status' => $statusAwal,
                 'deskripsi' => $validated['deskripsi'] ?? null,
                 'lokasi_arsip_fisik' => $lokasiArsipFisik,
+                'nomor_rak' => $validated['nomor_rak'] ?? null,
+                'no_tingkat' => $validated['no_tingkat'] ?? null,
+                'no_box_file' => $validated['no_box'] ?? null,
                 'file_path' => $path,
                 'file_nama_asli' => $namaAsli,
                 'file_ukuran' => $ukuran,
@@ -235,12 +240,14 @@ class DokumenController extends Controller
             'tanggal_dokumen' => ['nullable', 'date'],
             'unit' => ['nullable', 'string', 'max:100'],
             'nomor_rak' => ['nullable', 'string', 'max:50'],
-            'no_tingkat' => ['nullable', 'string', 'max:50'],
-            'no_box' => ['nullable', 'string', 'max:50'],
+            'no_tingkat' => ['nullable', 'required_with:nomor_rak', 'string', 'max:50'],
+            'no_box' => ['nullable', 'required_with:no_tingkat', 'string', 'max:50'],
             'deskripsi' => ['nullable', 'string'],
             'file_dokumen' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg', 'max:20480'],
         ], [
             'judul.required' => 'Judul dokumen wajib diisi.',
+            'no_tingkat.required_with' => 'Nomor tingkat wajib dipilih.',
+            'no_box.required_with' => 'Nomor box wajib dipilih.',
             'file_dokumen.mimes' => 'Format berkas harus berupa PDF, DOC, DOCX, XLS, XLSX, PNG, atau JPG.',
             'file_dokumen.max' => 'Ukuran berkas file dokumen melebihi batas maksimal 20 MB.',
         ]);
@@ -248,7 +255,6 @@ class DokumenController extends Controller
         $updateData = [
             'judul' => $validated['judul'],
             'unit' => $validated['unit'] ?? null,
-            'lokasi_arsip_fisik' => $this->susunLokasi($request),
             'deskripsi' => $validated['deskripsi'] ?? null,
         ];
 
@@ -286,6 +292,13 @@ class DokumenController extends Controller
             $updateData['file_path'] = $file->store('dokumen', 'public');
             $updateData['file_nama_asli'] = $file->getClientOriginalName();
             $updateData['file_ukuran'] = $file->getSize();
+        }
+
+        if ($dokumen->status !== 'pemusnahan' && ($request->filled('nomor_rak') || filled($dokumen->nomor_rak))) {
+            $updateData['nomor_rak'] = $validated['nomor_rak'] ?? null;
+            $updateData['no_tingkat'] = $validated['no_tingkat'] ?? null;
+            $updateData['no_box_file'] = $validated['no_box'] ?? null;
+            $updateData['lokasi_arsip_fisik'] = $this->susunLokasi($request);
         }
 
         $dokumen->update($updateData);

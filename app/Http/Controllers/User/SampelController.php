@@ -8,6 +8,7 @@ use App\Models\Sampel;
 use App\Models\Bagian;
 use App\Models\Portofolio;
 use App\Models\KodeSurat;
+use App\Models\LokasiSampel;
 use Carbon\Carbon;
 use Dompdf\Dompdf;
 use Dompdf\Options;
@@ -296,6 +297,8 @@ class SampelController extends Controller
             'foto.mimes' => 'Format foto harus berupa JPG, JPEG, atau PNG.',
             'foto.max' => 'Ukuran foto maksimal 5 MB.',
         ]);
+
+        LokasiSampel::pastikanValid($validated);
 
         $fotoPath = null;
         if ($request->hasFile('foto')) {

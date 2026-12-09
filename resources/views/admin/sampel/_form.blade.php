@@ -1,3 +1,102 @@
+@php
+    $pohonLokasi = \App\Models\LokasiSampel::pohon();
+@endphp
+
+<style>
+    .sc-select-wrap {
+        position: relative;
+        width: 100%;
+    }
+
+    .sc-select-btn {
+        width: 100%;
+        text-align: left;
+        background-color: #ffffff;
+        border: 1px solid #ced4da;
+        border-radius: 0.5rem;
+        padding: 0.375rem 2rem 0.375rem 0.65rem;
+        font-size: 0.875rem;
+        line-height: 1.5;
+        color: #212529;
+        cursor: pointer;
+        position: relative;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .sc-select-btn:focus,
+    .sc-select-wrap.is-open .sc-select-btn {
+        border-color: #0f766e;
+        box-shadow: 0 0 0 0.2rem rgba(15, 118, 110, 0.15);
+        outline: none;
+    }
+
+    .sc-select-btn::after {
+        content: "";
+        position: absolute;
+        right: 0.75rem;
+        top: 50%;
+        width: 6px;
+        height: 6px;
+        border-right: 1.8px solid #495057;
+        border-bottom: 1.8px solid #495057;
+        transform: translateY(-65%) rotate(45deg);
+        transition: transform 0.15s ease;
+    }
+
+    .sc-select-wrap.is-open .sc-select-btn::after {
+        transform: translateY(-35%) rotate(-135deg);
+    }
+
+    .sc-select-list {
+        display: none;
+        position: absolute;
+        top: calc(100% + 4px);
+        left: 0;
+        right: 0;
+        z-index: 1080;
+        background-color: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 0.5rem;
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+        /* Maksimal tampil ~4-5 item lalu scroll (ubah ke 105px jika ingin max 3 item) */
+        max-height: 165px;
+        overflow-y: auto;
+        padding: 0.25rem 0;
+        margin: 0;
+        list-style: none;
+    }
+
+    .sc-select-wrap.is-open .sc-select-list {
+        display: block;
+    }
+
+    .sc-select-option {
+        padding: 0.4rem 0.7rem;
+        font-size: 0.875rem;
+        color: #1e293b;
+        cursor: pointer;
+    }
+
+    .sc-select-option:hover {
+        background-color: #f1f5f9;
+    }
+
+    .sc-select-option.is-selected {
+        background-color: #0f766e;
+        color: #ffffff;
+        font-weight: 500;
+    }
+
+    .sc-select-option.is-disabled {
+        color: #94a3b8;
+        cursor: not-allowed;
+        background-color: transparent;
+    }
+</style>
+
 @if (session('success'))
     <div class="alert alert-success alert-dismissible fade show rounded-3 small mb-3 shadow-sm border-0 d-flex align-items-center justify-content-between py-2 px-3" style="background-color: #e8f5e9; color: #1e4620;" role="alert">
         <div class="d-flex align-items-center gap-2">
@@ -196,33 +295,37 @@
             <h6 class="fw-bold text-primary mb-2" style="font-size: 0.95rem;">3. Lokasi Penyimpanan Fisik &amp; Tanggal Arsip</h6>
             <div class="row g-2">
                 <div class="col-12 col-md-4">
-                    <label class="form-label small fw-semibold text-secondary mb-1">No. Rak <span class="text-danger">*</span></label>
-                    <input type="text" name="nomor_ruang_arsip" class="form-control form-control-sm rounded-3 @error('nomor_ruang_arsip') is-invalid @enderror"
-                           value="{{ old('nomor_ruang_arsip', $sampel->nomor_ruang_arsip ?? '') }}"
-                           placeholder="Contoh: 01" required>
-                    @error('nomor_ruang_arsip')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <div class="col-12 col-md-4">
-                    <label class="form-label small fw-semibold text-secondary mb-1">No. Tingkat</label>
-                    <input type="text" name="nomor_tingkat_arsip" class="form-control form-control-sm rounded-3 @error('nomor_tingkat_arsip') is-invalid @enderror"
-                           value="{{ old('nomor_tingkat_arsip', $sampel->nomor_tingkat_arsip ?? '') }}"
-                           maxlength="50" placeholder="Contoh: 2">
-                    @error('nomor_tingkat_arsip')
-                        <div class="invalid-feedback">{{ $message }}</div>
-                    @enderror
-                </div>
-
-                <div class="col-12 col-md-4">
                     <label class="form-label small fw-semibold text-secondary mb-1">Nama Ruang Arsip Sampel <span class="text-danger">*</span></label>
-                    <input type="text" name="nama_ruang_arsip" class="form-control form-control-sm rounded-3 @error('nama_ruang_arsip') is-invalid @enderror"
-                           value="{{ old('nama_ruang_arsip', $sampel->nama_ruang_arsip ?? '') }}"
-                           placeholder="Contoh: Ruang Arsip A" required>
+                    <select name="nama_ruang_arsip" id="selectRuangArsip" class="form-select form-select-sm rounded-3 @error('nama_ruang_arsip') is-invalid @enderror"
+                            data-nilai="{{ old('nama_ruang_arsip', $sampel->nama_ruang_arsip ?? '') }}" required></select>
                     @error('nama_ruang_arsip')
-                        <div class="invalid-feedback">{{ $message }}</div>
+                        <div class="invalid-feedback d-block">{{ $message }}</div>
                     @enderror
+                    @if (empty($pohonLokasi))
+                        <small class="text-danger d-block" style="font-size: 0.72rem;">Belum ada lokasi sampel. Minta admin menambahkannya di menu Lokasi, tab Lokasi Sampel.</small>
+                    @endif
+                </div>
+
+                <div class="col-12 col-md-4 d-none" id="kolomRakArsip">
+                    <label class="form-label small fw-semibold text-secondary mb-1">No. Rak <span class="text-danger">*</span></label>
+                    <select name="nomor_ruang_arsip" id="selectRakArsip" class="form-select form-select-sm rounded-3 @error('nomor_ruang_arsip') is-invalid @enderror"
+                            data-nilai="{{ old('nomor_ruang_arsip', $sampel->nomor_ruang_arsip ?? '') }}" disabled></select>
+                    @error('nomor_ruang_arsip')
+                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <div class="col-12 col-md-4 d-none" id="kolomTingkatArsip">
+                    <label class="form-label small fw-semibold text-secondary mb-1">No. Tingkat</label>
+                    <select name="nomor_tingkat_arsip" id="selectTingkatArsip" class="form-select form-select-sm rounded-3 @error('nomor_tingkat_arsip') is-invalid @enderror"
+                            data-nilai="{{ old('nomor_tingkat_arsip', $sampel->nomor_tingkat_arsip ?? '') }}" disabled></select>
+                    @error('nomor_tingkat_arsip')
+                        <div class="invalid-feedback d-block">{{ $message }}</div>
+                    @enderror
+                </div>
+
+                <div class="col-12">
+                    <small class="text-muted" style="font-size: 0.72rem;">Pilih nama ruang terlebih dahulu, lalu nomor rak, kemudian nomor tingkat. Satu rak dapat menyimpan banyak sampel.</small>
                 </div>
 
                 <div class="col-12 col-md-6">
@@ -294,8 +397,91 @@
     </div>
 </form>
 
-@push('scripts')
 <script>
+(function () {
+    const dropdownApis = new Map();
+
+    function pasangScrollDropdown(selectEl) {
+        if (!selectEl) return null;
+        if (dropdownApis.has(selectEl)) {
+            const api = dropdownApis.get(selectEl);
+            api.sinkron();
+            return api;
+        }
+
+        selectEl.style.display = 'none';
+
+        const wrap = document.createElement('div');
+        wrap.className = 'sc-select-wrap';
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'sc-select-btn';
+
+        const list = document.createElement('ul');
+        list.className = 'sc-select-list';
+
+        wrap.appendChild(btn);
+        wrap.appendChild(list);
+        selectEl.parentNode.insertBefore(wrap, selectEl.nextSibling);
+
+        function sinkron() {
+            list.innerHTML = '';
+            const selectedOption = selectEl.options[selectEl.selectedIndex];
+            btn.textContent = selectedOption ? selectedOption.text : 'Pilih...';
+
+            Array.from(selectEl.options).forEach((opt, idx) => {
+                const li = document.createElement('li');
+                li.className = 'sc-select-option';
+                li.textContent = opt.text;
+
+                if (opt.disabled) {
+                    li.classList.add('is-disabled');
+                }
+                if (idx === selectEl.selectedIndex) {
+                    li.classList.add('is-selected');
+                }
+
+                li.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (opt.disabled) return;
+
+                    selectEl.selectedIndex = idx;
+                    btn.textContent = opt.text;
+                    wrap.classList.remove('is-open');
+                    selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+                    sinkron();
+                });
+
+                list.appendChild(li);
+            });
+        }
+
+        btn.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const sedangBuka = wrap.classList.contains('is-open');
+            document.querySelectorAll('.sc-select-wrap.is-open').forEach(el => {
+                el.classList.remove('is-open');
+            });
+            if (!sedangBuka) {
+                wrap.classList.add('is-open');
+            }
+        });
+
+        const api = { sinkron };
+        dropdownApis.set(selectEl, api);
+        sinkron();
+        return api;
+    }
+
+    document.addEventListener('click', function () {
+        document.querySelectorAll('.sc-select-wrap.is-open').forEach(el => {
+            el.classList.remove('is-open');
+        });
+    });
+
     const inputFoto = document.getElementById('inputFotoSampel');
     const boxPreview = document.getElementById('boxPreviewFoto');
     const imgPreview = document.getElementById('imgPreview');
@@ -346,7 +532,7 @@
     }
 
     if (selectPortofolio && selectKodeSurat) {
-        const daftarOpsiKlasifikasi = Array.from(selectKodeSurat.options);
+        const daftarOpsiKlasifikasi = Array.from(selectKodeSurat.options).map(o => o.cloneNode(true));
 
         function saringKlasifikasiSampel() {
             const portoId = selectPortofolio.value;
@@ -361,14 +547,20 @@
 
             const opsiMasihAda = Array.from(selectKodeSurat.options).some(o => o.value === nilaiTerpilih);
             selectKodeSurat.value = opsiMasihAda ? nilaiTerpilih : '';
+            pasangScrollDropdown(selectKodeSurat);
         }
 
+        pasangScrollDropdown(selectPortofolio);
+        pasangScrollDropdown(selectKodeSurat);
+
         selectPortofolio.addEventListener('change', function () {
+            pasangScrollDropdown(selectPortofolio);
             saringKlasifikasiSampel();
             ambilKodeOtomatis(true);
         });
 
         selectKodeSurat.addEventListener('change', function () {
+            pasangScrollDropdown(selectKodeSurat);
             ambilKodeOtomatis(true);
         });
 
@@ -388,5 +580,93 @@
             ambilKodeOtomatis(true);
         });
     }
+
+    const pohon = @json($pohonLokasi);
+    const ruang = document.getElementById('selectRuangArsip');
+    const rak = document.getElementById('selectRakArsip');
+    const tingkat = document.getElementById('selectTingkatArsip');
+    const kolomRak = document.getElementById('kolomRakArsip');
+    const kolomTingkat = document.getElementById('kolomTingkatArsip');
+
+    if (ruang && rak && tingkat) {
+        function isi(select, daftar, placeholder, nilai) {
+            const opsi = daftar.slice();
+
+            if (nilai && !opsi.includes(nilai)) {
+                opsi.push(nilai);
+            }
+
+            select.innerHTML = '';
+
+            const kosong = document.createElement('option');
+            kosong.value = '';
+            kosong.textContent = placeholder;
+            select.appendChild(kosong);
+
+            opsi.forEach(function (teks) {
+                const el = document.createElement('option');
+                el.value = teks;
+                el.textContent = teks;
+                select.appendChild(el);
+            });
+
+            select.value = nilai && opsi.includes(nilai) ? nilai : '';
+            pasangScrollDropdown(select);
+        }
+
+        function cariRuang(nama) {
+            return pohon.find(function (item) { return item.nomor === nama; }) || null;
+        }
+
+        function cariRak(nodeRuang, nomor) {
+            if (!nodeRuang) {
+                return null;
+            }
+
+            return nodeRuang.rak.find(function (item) { return item.nomor === nomor; }) || null;
+        }
+
+        function tampilkanRak(nilai) {
+            const nodeRuang = cariRuang(ruang.value);
+            const aktif = ruang.value !== '';
+
+            kolomRak.classList.toggle('d-none', !aktif);
+            rak.disabled = !aktif;
+            rak.required = aktif;
+
+            isi(rak, nodeRuang ? nodeRuang.rak.map(function (item) { return item.nomor; }) : [], 'Pilih rak', nilai);
+        }
+
+        function tampilkanTingkat(nilai) {
+            const nodeRak = cariRak(cariRuang(ruang.value), rak.value);
+            const daftar = nodeRak ? nodeRak.tingkat : [];
+            const aktif = rak.value !== '' && (daftar.length > 0 || !!nilai);
+
+            kolomTingkat.classList.toggle('d-none', !aktif);
+            tingkat.disabled = !aktif;
+            tingkat.required = aktif && daftar.length > 0;
+
+            isi(tingkat, daftar, 'Pilih tingkat', nilai);
+        }
+
+        ruang.addEventListener('change', function () {
+            pasangScrollDropdown(ruang);
+            tampilkanRak('');
+            tampilkanTingkat('');
+        });
+
+        rak.addEventListener('change', function () {
+            pasangScrollDropdown(rak);
+            tampilkanTingkat('');
+        });
+
+        tingkat.addEventListener('change', function () {
+            pasangScrollDropdown(tingkat);
+        });
+
+        isi(ruang, pohon.map(function (item) { return item.nomor; }), 'Pilih ruang', ruang.dataset.nilai || '');
+        tampilkanRak(rak.dataset.nilai || '');
+        tampilkanTingkat(tingkat.dataset.nilai || '');
+    }
+})();
 </script>
-@endpush

@@ -3,6 +3,8 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DokumenController;
 use App\Http\Controllers\LayananController;
+use App\Http\Controllers\LokasiArsipController;
+use App\Http\Controllers\LokasiSampelController;
 use App\Http\Controllers\PemusnahanController;
 use App\Http\Controllers\ProfileController;
 
@@ -134,6 +136,16 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     Route::delete('/portofolio/{portofolio}', [\App\Http\Controllers\Admin\PortofolioController::class, 'destroy'])->name('portofolio.destroy');
     Route::post('/portofolio/{portofolio}/klasifikasi', [\App\Http\Controllers\Admin\PortofolioController::class, 'storeKlasifikasi'])->name('portofolio.klasifikasi.store');
     Route::delete('/portofolio/klasifikasi/{kodeSurat}', [\App\Http\Controllers\Admin\PortofolioController::class, 'destroyKlasifikasi'])->name('portofolio.klasifikasi.destroy');
+
+    Route::get('/lokasi-arsip', [LokasiArsipController::class, 'index'])->name('lokasi.index');
+    Route::post('/lokasi-arsip', [LokasiArsipController::class, 'store'])->name('lokasi.store');
+    Route::put('/lokasi-arsip/{lokasi}', [LokasiArsipController::class, 'update'])->name('lokasi.update');
+    Route::delete('/lokasi-arsip/{lokasi}', [LokasiArsipController::class, 'destroy'])->name('lokasi.destroy');
+
+    Route::get('/lokasi-sampel', [LokasiSampelController::class, 'index'])->name('lokasi.sampel.index');
+    Route::post('/lokasi-sampel', [LokasiSampelController::class, 'store'])->name('lokasi.sampel.store');
+    Route::put('/lokasi-sampel/{lokasiSampel}', [LokasiSampelController::class, 'update'])->name('lokasi.sampel.update');
+    Route::delete('/lokasi-sampel/{lokasiSampel}', [LokasiSampelController::class, 'destroy'])->name('lokasi.sampel.destroy');
 
     Route::get('/dokumen', [DokumenController::class, 'index'])->name('dokumen.index');
     Route::post('/dokumen', [DokumenController::class, 'store'])->name('dokumen.store');
