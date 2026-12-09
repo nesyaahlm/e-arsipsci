@@ -269,7 +269,7 @@
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-0 pb-4 px-4 justify-content-between">
-                    <button type="button" class="btn btn-light btn-sm rounded-3 px-3" data-bs-dismiss="modal">Tutup</button>
+                    {{-- <button type="button" class="btn btn-light btn-sm rounded-3 px-3" data-bs-dismiss="modal">Tutup</button> --}}
                     <div class="d-flex gap-2">
                         <a href="#" id="btn-preview-modal" target="_blank" class="btn btn-outline-primary btn-sm rounded-3 px-3">Lihat Berkas</a>
                         <a href="#" id="btn-unduh-modal" class="btn btn-primary btn-sm rounded-3 px-3">Unduh Berkas</a>
