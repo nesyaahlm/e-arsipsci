@@ -403,7 +403,7 @@ class ArsipController extends Controller
             ->leftJoin('layanan', 'layanan.id', '=', 'dokumen.layanan_id')
             ->leftJoin('jenis_dokumen', 'jenis_dokumen.id', '=', 'dokumen.jenis_dokumen_id')
             ->whereNull('dokumen.deleted_at')
-            ->where('dokumen.status', 'disetujui');
+            ->whereIn('dokumen.status', ['aktif', 'inaktif']);
     }
 
     private function kolomDaftar(): array

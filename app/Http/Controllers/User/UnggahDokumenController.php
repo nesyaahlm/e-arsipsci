@@ -189,7 +189,7 @@ class UnggahDokumenController extends Controller
                         'no_tingkat' => $noTingkat,
                         'no_box_file' => $noBox,
                         'diunggah_oleh' => $userId,
-                        'status' => 'disetujui',
+                        'status' => ($retensi && Carbon::parse($retensi)->isPast()) ? 'inaktif' : 'aktif',
                         'retensi_sampai' => $retensi,
                         'created_at' => $sekarang,
                         'updated_at' => $sekarang,
