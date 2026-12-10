@@ -58,7 +58,6 @@
             border: 1px solid #cbd5e1;
             border-radius: 0.5rem;
             box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
-            /* Maksimal tampil ~4-5 item lalu scroll (ubah ke 110px jika ingin max 3 item) */
             max-height: 175px;
             overflow-y: auto;
             padding: 0.25rem 0;
@@ -560,6 +559,28 @@
                         </div>
 
                         <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary mb-1">Lokasi Arsip Fisik</label>
+                            <x-pilih-lokasi />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold text-secondary mb-1">Berkas Dokumen</label>
+
+                            <div id="boxFileSaatIni" class="p-3 mb-2 bg-light border rounded-3 align-items-center justify-content-between" style="display: none;">
+                                <div class="text-truncate me-2">
+                                    <div class="text-muted" style="font-size: 0.72rem;">Berkas saat ini:</div>
+                                    <div id="editNamaFile" class="fw-bold text-dark text-truncate" style="font-size: 0.85rem;"></div>
+                                </div>
+                                <span class="badge bg-white text-secondary border px-2 py-1" style="font-size: 0.72rem;">Tersimpan</span>
+                            </div>
+
+                            <label class="form-label text-muted mb-1" style="font-size: 0.75rem;">Ganti Berkas Dokumen (Opsional)</label>
+                            <input type="file" id="editFileInput" name="file_dokumen" class="form-control rounded-3" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg">
+                            <div id="errorBerkasUbah" class="text-danger small mt-1 fw-semibold" style="display: none;"></div>
+                            <small id="hintBerkasUbah" class="text-muted" style="font-size: 0.72rem;">Format: PDF, DOCX, XLSX (Maks. 20MB). Kosongkan jika tidak ingin mengganti berkas.</small>
+                        </div>
+
+                        <div class="mb-3">
                             <label class="form-label small fw-semibold text-secondary">Deskripsi / Isi Dokumen</label>
                             <textarea name="deskripsi" id="editDeskripsi" class="form-control rounded-3" rows="2"></textarea>
                         </div>
@@ -592,6 +613,20 @@
             </div>
         </div>
     </div>
+
+    <div id="popupPeringatanUkuran" class="position-fixed top-0 start-0 w-100 h-100 d-none justify-content-center align-items-center" style="background-color: rgba(0, 0, 0, 0.55); z-index: 9999;">
+        <div class="card border-0 shadow-lg rounded-4 p-4 text-center mx-3" style="max-width: 420px; width: 100%; background: #ffffff;">
+            <h5 class="fw-bold text-dark mb-2">Ukuran Berkas Terlalu Besar</h5>
+            <p class="text-muted small mb-3">Berkas <strong id="namaBerkasPopup" class="text-dark"></strong> melebihi batas maksimal yang diizinkan sistem.</p>
+            <div class="p-2 mb-3 rounded-3 bg-light border small text-secondary">
+                <div>Ukuran berkas Anda: <strong id="ukuranBerkasPopup" class="text-danger"></strong></div>
+                <div>Batas maksimal berkas: <strong>20 MB</strong></div>
+            </div>
+            <button type="button" id="btnTutupPopupUkuran" class="btn btn-primary rounded-3 w-100 py-2 fw-semibold">Saya Mengerti</button>
+        </div>
+    </div>
+
+    <script src="{{ asset('js/admin/pemusnahan-pilih.js') }}"></script>
 
     <script>
     (function () {
@@ -685,7 +720,6 @@
             initSemuaSelect();
         }
 
-        // Sinkron ulang saat modal dibuka (penting untuk komponen lokasi di dalam modal)
         document.addEventListener('shown.bs.modal', function () {
             initSemuaSelect();
         });
@@ -696,7 +730,6 @@
             });
         });
 
-        // Filter Kode Surat berdasarkan Bagian di modalUnggah
         const modalBagian = document.getElementById('modalBagian');
         const modalKodeSurat = document.getElementById('modalKodeSurat');
         if (modalBagian && modalKodeSurat) {
@@ -723,6 +756,198 @@
                 saringKodeSurat();
             });
         }
+    })();
+    </script>
+
+    <script>
+    (function () {
+        const kolomTabel = document.getElementById('kolomTabel');
+        const panelDetail = document.getElementById('panelDetail');
+        const framePreview = document.getElementById('framePreview');
+        const noticeNonPreview = document.getElementById('noticeNonPreview');
+        const noticeJudulEkstensi = document.getElementById('noticeJudulEkstensi');
+        const btnNoticeDownload = document.getElementById('btnNoticeDownload');
+        const previewNomor = document.getElementById('previewNomor');
+        const previewJudul = document.getElementById('previewJudul');
+        const btnDetailDownload = document.getElementById('btnDetailDownload');
+        const btnDetailUbah = document.getElementById('btnDetailUbah');
+        const btnDetailHapus = document.getElementById('btnDetailHapus');
+
+        function tandaiBaris(id) {
+            document.querySelectorAll('.baris-dokumen').forEach(function (row) {
+                row.classList.remove('table-success');
+            });
+
+            const baris = id ? document.getElementById('baris-' + id) : null;
+
+            if (baris) {
+                baris.classList.add('table-success');
+            }
+        }
+
+        document.querySelectorAll('.btn-buka-preview').forEach(function (elem) {
+            elem.addEventListener('click', function () {
+                const id = this.dataset.id;
+                const ekstensi = (this.dataset.ekstensi || '').toLowerCase();
+
+                kolomTabel.classList.remove('col-12');
+                kolomTabel.classList.add('col-12', 'col-lg-7');
+                panelDetail.classList.remove('d-none');
+
+                previewNomor.textContent = this.dataset.nomor || '-';
+                previewJudul.textContent = this.dataset.judul || '';
+                btnDetailDownload.href = this.dataset.download;
+
+                if (ekstensi === 'pdf' || ['png', 'jpg', 'jpeg'].includes(ekstensi)) {
+                    noticeNonPreview.style.display = 'none';
+                    framePreview.style.display = 'block';
+                    framePreview.src = this.dataset.preview;
+                } else {
+                    framePreview.src = '';
+                    framePreview.style.display = 'none';
+                    noticeNonPreview.style.display = 'flex';
+                    noticeJudulEkstensi.textContent = 'Berkas .' + ekstensi.toUpperCase();
+                    btnNoticeDownload.href = this.dataset.download;
+                }
+
+                btnDetailUbah.onclick = function () {
+                    const tombol = document.querySelector('.btn-edit[data-id="' + id + '"]');
+                    if (tombol) tombol.click();
+                };
+
+                btnDetailHapus.onclick = function () {
+                    const tombol = document.querySelector('.btn-delete[data-id="' + id + '"]');
+                    if (tombol) tombol.click();
+                };
+
+                tandaiBaris(id);
+            });
+        });
+
+        document.getElementById('btnTutupDetail').addEventListener('click', function () {
+            framePreview.src = '';
+            framePreview.style.display = 'none';
+            noticeNonPreview.style.display = 'none';
+            panelDetail.classList.add('d-none');
+            kolomTabel.classList.remove('col-lg-7');
+            kolomTabel.classList.add('col-12');
+            tandaiBaris(null);
+        });
+
+        document.querySelectorAll('.btn-edit').forEach(function (button) {
+            button.addEventListener('click', function () {
+                const lokasi = this.dataset.lokasiTeks || '';
+                const cocokRak = lokasi.match(/Rak\s*([^/]+)/i);
+                const cocokTingkat = lokasi.match(/Tingkat\s*([^/]+)/i);
+                const cocokBox = lokasi.match(/Box\s*([^/]+)/i);
+
+                document.getElementById('formUbah').action = '/dokumen/' + this.dataset.id;
+                document.getElementById('editNomorDokumen').textContent = this.dataset.nomor || '';
+                document.getElementById('editJudul').value = this.dataset.judul || '';
+                document.getElementById('editTanggal').value = this.dataset.tanggal || '';
+                document.getElementById('editUnit').value = this.dataset.unit || '';
+                document.getElementById('editDeskripsi').value = this.dataset.deskripsi || '';
+
+                window.isiLokasi(
+                    document.querySelector('#formUbah [data-lokasi]'),
+                    this.dataset.nomorRak || (cocokRak ? cocokRak[1].trim() : ''),
+                    this.dataset.noTingkat || (cocokTingkat ? cocokTingkat[1].trim() : ''),
+                    this.dataset.noBox || (cocokBox ? cocokBox[1].trim() : '')
+                );
+
+                const inputFile = document.getElementById('editFileInput');
+                inputFile.value = '';
+                inputFile.classList.remove('is-invalid');
+                document.getElementById('errorBerkasUbah').style.display = 'none';
+                document.getElementById('hintBerkasUbah').style.display = 'block';
+
+                const kotakFile = document.getElementById('boxFileSaatIni');
+
+                if (this.dataset.file) {
+                    document.getElementById('editNamaFile').textContent = this.dataset.file;
+                    kotakFile.style.display = 'flex';
+                } else {
+                    kotakFile.style.display = 'none';
+                }
+            });
+        });
+
+        document.querySelectorAll('.btn-delete').forEach(function (button) {
+            button.addEventListener('click', function () {
+                document.getElementById('formHapus').action = '/dokumen/' + this.dataset.id;
+                document.getElementById('hapusNomorDokumen').textContent = this.dataset.nomor || 'ini';
+            });
+        });
+
+        const formUnggah = document.getElementById('formUnggah');
+        const btnSubmitUnggah = document.getElementById('btnSubmitUnggah');
+        const modalUnggah = document.getElementById('modalUnggah');
+
+        formUnggah.addEventListener('submit', function () {
+            btnSubmitUnggah.disabled = true;
+            btnSubmitUnggah.textContent = 'Mengunggah...';
+        });
+
+        modalUnggah.addEventListener('hidden.bs.modal', function () {
+            formUnggah.reset();
+            formUnggah.querySelector('input[name="tanggal_dokumen"]').value = new Date().toISOString().split('T')[0];
+            btnSubmitUnggah.disabled = false;
+            btnSubmitUnggah.textContent = 'Unggah & Simpan';
+            document.getElementById('errorBerkasUnggah').style.display = 'none';
+            document.getElementById('hintBerkasUnggah').style.display = 'block';
+            document.getElementById('inputBerkasUnggah').classList.remove('is-invalid');
+        });
+
+        const popupUkuran = document.getElementById('popupPeringatanUkuran');
+
+        function tutupPopup() {
+            popupUkuran.classList.remove('d-flex');
+            popupUkuran.classList.add('d-none');
+        }
+
+        document.getElementById('btnTutupPopupUkuran').addEventListener('click', tutupPopup);
+
+        popupUkuran.addEventListener('click', function (e) {
+            if (e.target === popupUkuran) tutupPopup();
+        });
+
+        function cekUkuranBerkas(input, pesan, petunjuk) {
+            input.addEventListener('change', function () {
+                const berkas = this.files && this.files[0];
+
+                if (!berkas) return;
+
+                const ukuranMB = (berkas.size / (1024 * 1024)).toFixed(2);
+
+                if (berkas.size > 20 * 1024 * 1024) {
+                    this.value = '';
+                    this.classList.add('is-invalid');
+                    pesan.textContent = 'Ukuran berkas terlalu besar (' + ukuranMB + ' MB). Maksimal 20 MB.';
+                    pesan.style.display = 'block';
+                    petunjuk.style.display = 'none';
+                    document.getElementById('namaBerkasPopup').textContent = '"' + berkas.name + '"';
+                    document.getElementById('ukuranBerkasPopup').textContent = ukuranMB + ' MB';
+                    popupUkuran.classList.remove('d-none');
+                    popupUkuran.classList.add('d-flex');
+                } else {
+                    this.classList.remove('is-invalid');
+                    pesan.style.display = 'none';
+                    petunjuk.style.display = 'block';
+                }
+            });
+        }
+
+        cekUkuranBerkas(
+            document.getElementById('inputBerkasUnggah'),
+            document.getElementById('errorBerkasUnggah'),
+            document.getElementById('hintBerkasUnggah')
+        );
+
+        cekUkuranBerkas(
+            document.getElementById('editFileInput'),
+            document.getElementById('errorBerkasUbah'),
+            document.getElementById('hintBerkasUbah')
+        );
     })();
     </script>
 </x-admin.layout>
