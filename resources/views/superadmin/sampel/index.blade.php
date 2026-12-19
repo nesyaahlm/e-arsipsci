@@ -290,7 +290,7 @@
                     </div>
                 </div>
                 <div class="modal-footer border-0 pt-0 pb-4 px-4">
-                    <button type="button" class="btn btn-light btn-sm rounded-3 px-3" data-bs-dismiss="modal">Tutup</button>
+                    {{-- <button type="button" class="btn btn-light btn-sm rounded-3 px-3" data-bs-dismiss="modal">Tutup</button> --}}
                 </div>
             </div>
         </div>

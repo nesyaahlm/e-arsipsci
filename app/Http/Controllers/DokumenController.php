@@ -7,6 +7,7 @@ use App\Models\Dokumen;
 use App\Models\Cabang;
 use App\Models\KodeSurat;
 use App\Models\LogAktivitas;
+use App\Support\RekapExcel;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,6 +17,7 @@ class DokumenController extends Controller
 {
     public function index(Request $request)
     {
+        $dokumen = $this->queryFilter($request)->paginate(10)->withQueryString();
         Dokumen::where('status', 'aktif')
             ->whereNotNull('retensi_sampai')
             ->where('retensi_sampai', '<', now()->startOfDay())
@@ -62,6 +64,58 @@ class DokumenController extends Controller
         return view('dokumen.index', compact('dokumen', 'bagianList', 'kodeSuratList'));
     }
 
+    public function export(Request $request)
+    {
+        $daftar = $this->queryFilter($request)->get();
+
+        $kolom = [
+            ['judul' => 'Nomor', 'lebar' => 28],
+            ['judul' => 'Judul Dokumen', 'lebar' => 42],
+            ['judul' => 'Bagian', 'lebar' => 30],
+            ['judul' => 'Klasifikasi', 'lebar' => 34],
+            ['judul' => 'Unit', 'lebar' => 16],
+            ['judul' => 'Tanggal Dokumen', 'lebar' => 17],
+            ['judul' => 'Retensi Sampai', 'lebar' => 17],
+            ['judul' => 'Tahun Arsip', 'lebar' => 14],
+            ['judul' => 'Status', 'lebar' => 14],
+            ['judul' => 'Lokasi Fisik', 'lebar' => 28],
+            ['judul' => 'Diunggah Oleh', 'lebar' => 22],
+            ['judul' => 'Tanggal Unggah', 'lebar' => 17],
+            ['judul' => 'Deskripsi', 'lebar' => 38],
+        ];
+
+        $baris = $daftar->map(function ($d) {
+            return [
+                $d->nomor,
+                $d->judul,
+                $d->bagian->nama ?? '-',
+                $d->kodeSurat ? $d->kodeSurat->kode . ' - ' . $d->kodeSurat->nama : '-',
+                $d->unit ?: '-',
+                $d->tanggal_dokumen?->format('d/m/Y') ?? '-',
+                $d->retensi_sampai?->format('d/m/Y') ?? '-',
+                $d->tahun_arsip ?: '-',
+                ucfirst((string) $d->status),
+                $d->lokasi_arsip_fisik ?: '-',
+                $d->pengunggah->name ?? '-',
+                $d->created_at?->format('d/m/Y') ?? '-',
+                $d->deskripsi ?: '-',
+            ];
+        });
+
+        $keterangan = 'Diunduh: ' . now('Asia/Jakarta')->format('d/m/Y H:i')
+            . ' | Filter: ' . $this->keteranganFilter($request)
+            . ' | Total: ' . $daftar->count() . ' dokumen';
+
+        return RekapExcel::unduh(
+            'rekap-dokumen-' . now('Asia/Jakarta')->format('Ymd-His') . '.xlsx',
+            'Rekap Dokumen',
+            'Rekap Arsip Dokumen',
+            $keterangan,
+            $kolom,
+            $baris
+        );
+    }
+
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -71,8 +125,8 @@ class DokumenController extends Controller
             'tanggal_dokumen' => ['required', 'date'],
             'unit' => ['nullable', 'string', 'max:100'],
             'nomor_rak' => ['nullable', 'string', 'max:50'],
-            'no_tingkat' => ['nullable', 'string', 'max:50'],
-            'no_box' => ['nullable', 'string', 'max:50'],
+            'no_tingkat' => ['nullable', 'required_with:nomor_rak', 'string', 'max:50'],
+            'no_box' => ['nullable', 'required_with:no_tingkat', 'string', 'max:50'],
             'deskripsi' => ['nullable', 'string'],
             'file_dokumen' => ['required', 'file', 'mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg', 'max:20480'],
         ], [
@@ -80,6 +134,8 @@ class DokumenController extends Controller
             'bagian_id.required' => 'Bagian wajib dipilih.',
             'bagian_id.exists' => 'Bagian yang dipilih tidak ditemukan.',
             'tanggal_dokumen.required' => 'Tanggal dokumen wajib diisi.',
+            'no_tingkat.required_with' => 'Nomor tingkat wajib dipilih.',
+            'no_box.required_with' => 'Nomor box wajib dipilih.',
             'file_dokumen.required' => 'Berkas file dokumen wajib diunggah.',
             'file_dokumen.mimes' => 'Format berkas harus berupa PDF, DOC, DOCX, XLS, XLSX, PNG, atau JPG.',
             'file_dokumen.max' => 'Ukuran berkas file dokumen melebihi batas maksimal 20 MB.',
@@ -160,6 +216,9 @@ class DokumenController extends Controller
                 'status' => $statusAwal,
                 'deskripsi' => $validated['deskripsi'] ?? null,
                 'lokasi_arsip_fisik' => $lokasiArsipFisik,
+                'nomor_rak' => $validated['nomor_rak'] ?? null,
+                'no_tingkat' => $validated['no_tingkat'] ?? null,
+                'no_box_file' => $validated['no_box'] ?? null,
                 'file_path' => $path,
                 'file_nama_asli' => $namaAsli,
                 'file_ukuran' => $ukuran,
@@ -181,12 +240,14 @@ class DokumenController extends Controller
             'tanggal_dokumen' => ['nullable', 'date'],
             'unit' => ['nullable', 'string', 'max:100'],
             'nomor_rak' => ['nullable', 'string', 'max:50'],
-            'no_tingkat' => ['nullable', 'string', 'max:50'],
-            'no_box' => ['nullable', 'string', 'max:50'],
+            'no_tingkat' => ['nullable', 'required_with:nomor_rak', 'string', 'max:50'],
+            'no_box' => ['nullable', 'required_with:no_tingkat', 'string', 'max:50'],
             'deskripsi' => ['nullable', 'string'],
             'file_dokumen' => ['nullable', 'file', 'mimes:pdf,doc,docx,xls,xlsx,png,jpg,jpeg', 'max:20480'],
         ], [
             'judul.required' => 'Judul dokumen wajib diisi.',
+            'no_tingkat.required_with' => 'Nomor tingkat wajib dipilih.',
+            'no_box.required_with' => 'Nomor box wajib dipilih.',
             'file_dokumen.mimes' => 'Format berkas harus berupa PDF, DOC, DOCX, XLS, XLSX, PNG, atau JPG.',
             'file_dokumen.max' => 'Ukuran berkas file dokumen melebihi batas maksimal 20 MB.',
         ]);
@@ -194,7 +255,6 @@ class DokumenController extends Controller
         $updateData = [
             'judul' => $validated['judul'],
             'unit' => $validated['unit'] ?? null,
-            'lokasi_arsip_fisik' => $this->susunLokasi($request),
             'deskripsi' => $validated['deskripsi'] ?? null,
         ];
 
@@ -232,6 +292,13 @@ class DokumenController extends Controller
             $updateData['file_path'] = $file->store('dokumen', 'public');
             $updateData['file_nama_asli'] = $file->getClientOriginalName();
             $updateData['file_ukuran'] = $file->getSize();
+        }
+
+        if ($dokumen->status !== 'pemusnahan' && ($request->filled('nomor_rak') || filled($dokumen->nomor_rak))) {
+            $updateData['nomor_rak'] = $validated['nomor_rak'] ?? null;
+            $updateData['no_tingkat'] = $validated['no_tingkat'] ?? null;
+            $updateData['no_box_file'] = $validated['no_box'] ?? null;
+            $updateData['lokasi_arsip_fisik'] = $this->susunLokasi($request);
         }
 
         $dokumen->update($updateData);
@@ -280,6 +347,42 @@ class DokumenController extends Controller
             'Content-Type' => $mimeType,
             'Content-Disposition' => 'inline; filename="' . $dokumen->file_nama_asli . '"',
         ]);
+    }
+
+    private function queryFilter(Request $request)
+    {
+        return Dokumen::with(['bagian', 'kodeSurat', 'pengunggah'])
+            ->when($request->filled('cari'), function ($q) use ($request) {
+                $cari = $request->cari;
+                $q->where(function ($w) use ($cari) {
+                    $w->where('nomor', 'like', "%{$cari}%")
+                        ->orWhere('judul', 'like', "%{$cari}%");
+                });
+            })
+            ->when($request->filled('bagian_id'), function ($q) use ($request) {
+                $q->where('bagian_id', $request->bagian_id);
+            })
+            ->when($request->filled('status'), function ($q) use ($request) {
+                $q->where('status', $request->status);
+            })
+            ->latest();
+    }
+
+    private function keteranganFilter(Request $request): string
+    {
+        $filter = [];
+
+        if ($request->filled('cari')) {
+            $filter[] = 'Cari "' . $request->cari . '"';
+        }
+        if ($request->filled('bagian_id')) {
+            $filter[] = 'Bagian ' . (Bagian::find($request->bagian_id)?->nama ?? '-');
+        }
+        if ($request->filled('status')) {
+            $filter[] = 'Status ' . ucfirst((string) $request->status);
+        }
+
+        return $filter ? implode(', ', $filter) : 'Semua data';
     }
 
     private function susunLokasi(Request $request): ?string

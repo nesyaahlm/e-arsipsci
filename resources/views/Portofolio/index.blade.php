@@ -119,7 +119,7 @@
                                 @if (!$bisaKelolaPorto)
                                     <span class="badge bg-primary-subtle text-primary border" style="font-size: 0.7rem;">Standar Nasional</span>
                                 @else
-                                    <span class="badge bg-success-subtle text-success border" style="font-size: 0.7rem;">Khusus Cabang</span>
+                                    <span class="badge bg-success-subtle text-success border" style="font-size: 0.7rem;">Khusus Unit Kerja</span>
                                 @endif
                             </td>
                             <td class="text-start">
@@ -453,7 +453,7 @@
                             var tr = document.createElement('tr');
                             var badgeAsal = !ks.cabang_id
                                 ? '<span class="badge bg-primary-subtle text-primary border ms-1" style="font-size: 0.68rem;">Pusat</span>'
-                                : '<span class="badge bg-success-subtle text-success border ms-1" style="font-size: 0.68rem;">Cabang</span>';
+                                : '<span class="badge bg-success-subtle text-success border ms-1" style="font-size: 0.68rem;">Unit Kerja</span>';
 
                             var kolomAksi = '';
                             if (!ks.cabang_id) {

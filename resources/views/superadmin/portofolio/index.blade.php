@@ -69,7 +69,7 @@
                         <th class="py-2.5 ps-3 align-middle text-center" style="width: 50px;">NO</th>
                         <th class="py-2.5 px-3 align-middle text-center" style="width: 140px;">KODE PORTOFOLIO</th>
                         <th class="py-2.5 px-3 align-middle">NAMA PORTOFOLIO / KOMODITAS</th>
-                        <th class="py-2.5 px-3 align-middle text-center" style="width: 170px;">CAKUPAN / CABANG</th>
+                        <th class="py-2.5 px-3 align-middle text-center" style="width: 170px;">CAKUPAN / UNIT KERJA</th>
                         <th class="py-2.5 px-3 align-middle fw-bold text-center" style="width: 120px;">RETENSI</th>
                         <th class="py-2.5 px-3 align-middle fw-bold text-center" style="width: 150px;">KOMODITAS SAMPEL</th>
                         <th class="py-2.5 px-3 align-middle fw-bold text-center" style="width: 110px;">SAMPEL</th>
@@ -170,9 +170,9 @@
                     </div>
                     <div class="modal-body p-3">
                         <div class="mb-3">
-                            <label class="form-label small fw-semibold text-secondary">Cakupan / Asal Cabang</label>
+                            <label class="form-label small fw-semibold text-secondary">Cakupan / Asal Unit Kerja</label>
                             <select name="cabang_id" class="form-select">
-                                <option value="">Standar Nasional (Semua Cabang)</option>
+                                <option value="">Standar Nasional (Semua Unit Kerja)</option>
                                 @foreach ($daftarCabang as $cb)
                                     <option value="{{ $cb->id }}">{{ $cb->nama }} ({{ $cb->kode }})</option>
                                 @endforeach
@@ -218,9 +218,9 @@
                     </div>
                     <div class="modal-body p-3">
                         <div class="mb-3">
-                            <label class="form-label small fw-semibold text-secondary">Cakupan / Asal Cabang</label>
+                            <label class="form-label small fw-semibold text-secondary">Cakupan / Asal Unit Kerja</label>
                             <select id="edit_cabang_id" name="cabang_id" class="form-select">
-                                <option value="">Standar Nasional (Semua Cabang)</option>
+                                <option value="">Standar Nasional (Semua Unit Kerja)</option>
                                 @foreach ($daftarCabang as $cb)
                                     <option value="{{ $cb->id }}">{{ $cb->nama }} ({{ $cb->kode }})</option>
                                 @endforeach

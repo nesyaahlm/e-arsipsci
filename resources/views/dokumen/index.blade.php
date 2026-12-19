@@ -1,10 +1,112 @@
 <x-admin.layout title="Dokumen">
+    <style>
+        .sc-select-wrap {
+            position: relative;
+            width: 100%;
+        }
+
+        .sc-select-btn {
+            width: 100%;
+            text-align: left;
+            background-color: #ffffff;
+            border: 1px solid #ced4da;
+            border-radius: 0.5rem;
+            padding: 0.45rem 2.1rem 0.45rem 0.75rem;
+            font-size: 0.92rem;
+            line-height: 1.45;
+            color: #212529;
+            cursor: pointer;
+            position: relative;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        .sc-select-btn:focus,
+        .sc-select-wrap.is-open .sc-select-btn {
+            border-color: #0f766e;
+            box-shadow: 0 0 0 0.2rem rgba(15, 118, 110, 0.15);
+            outline: none;
+        }
+
+        .sc-select-btn::after {
+            content: "";
+            position: absolute;
+            right: 0.8rem;
+            top: 50%;
+            width: 6px;
+            height: 6px;
+            border-right: 1.8px solid #495057;
+            border-bottom: 1.8px solid #495057;
+            transform: translateY(-65%) rotate(45deg);
+            transition: transform 0.15s ease;
+        }
+
+        .sc-select-wrap.is-open .sc-select-btn::after {
+            transform: translateY(-35%) rotate(-135deg);
+        }
+
+        .sc-select-list {
+            display: none;
+            position: absolute;
+            top: calc(100% + 4px);
+            left: 0;
+            right: 0;
+            z-index: 1085;
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+            max-height: 175px;
+            overflow-y: auto;
+            padding: 0.25rem 0;
+            margin: 0;
+            list-style: none;
+        }
+
+        .sc-select-wrap.is-open .sc-select-list {
+            display: block;
+        }
+
+        .sc-select-option {
+            padding: 0.45rem 0.75rem;
+            font-size: 0.9rem;
+            color: #1e293b;
+            cursor: pointer;
+        }
+
+        .sc-select-option:hover {
+            background-color: #f1f5f9;
+        }
+
+        .sc-select-option.is-selected {
+            background-color: #0f766e;
+            color: #ffffff;
+            font-weight: 500;
+        }
+
+        .sc-select-option.is-disabled {
+            color: #94a3b8;
+            cursor: not-allowed;
+            background-color: transparent;
+        }
+    </style>
+
     <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
         <div>
             <h1 class="h3 fw-bold text-primary mb-1">Dokumen</h1>
             <p class="text-muted mb-0">Cari, ubah, dan kelola seluruh dokumen arsip.</p>
         </div>
         <div class="d-flex gap-2">
+            <a href="{{ route('dokumen.export', request()->only(['cari', 'bagian_id', 'status'])) }}" class="btn btn-outline-success rounded-3 px-3 py-2 d-flex align-items-center gap-2 fw-semibold">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                    <polyline points="7 10 12 15 17 10"></polyline>
+                    <line x1="12" y1="15" x2="12" y2="3"></line>
+                </svg>
+                Export Excel
+            </a>
             <form id="form-ajukan" method="POST" action="{{ route('pemusnahan.ajukan') }}">
                 @csrf
                 <input type="hidden" name="tipe" value="dokumen">
@@ -242,7 +344,10 @@
                                                 data-judul="{{ $item->judul }}"
                                                 data-tanggal="{{ $item->tanggal_dokumen ? $item->tanggal_dokumen->format('Y-m-d') : '' }}"
                                                 data-unit="{{ $item->unit }}"
-                                                data-lokasi="{{ $item->lokasi_arsip_fisik }}"
+                                                data-lokasi-teks="{{ $item->lokasi_arsip_fisik }}"
+                                                data-nomor-rak="{{ $item->nomor_rak }}"
+                                                data-no-tingkat="{{ $item->no_tingkat }}"
+                                                data-no-box="{{ $item->no_box_file }}"
                                                 data-deskripsi="{{ $item->deskripsi }}"
                                                 data-file="{{ $item->file_nama_asli ?: basename($item->file_path) }}"
                                                 title="Ubah Metadata">
@@ -402,19 +507,8 @@
                                 <small id="hintBerkasUnggah" class="text-muted" style="font-size: 0.72rem;">Format: PDF, DOCX, XLSX (Maks. 20MB)</small>
                             </div>
 
-                            <div class="col-12 col-md-4">
-                                <label class="form-label small fw-semibold text-secondary">Nomor Rak</label>
-                                <input type="text" name="nomor_rak" value="{{ old('nomor_rak') }}" class="form-control rounded-3" placeholder="Contoh: 01">
-                            </div>
-
-                            <div class="col-12 col-md-4">
-                                <label class="form-label small fw-semibold text-secondary">No. Tingkat</label>
-                                <input type="text" name="no_tingkat" value="{{ old('no_tingkat') }}" class="form-control rounded-3" placeholder="Contoh: 2">
-                            </div>
-
-                            <div class="col-12 col-md-4">
-                                <label class="form-label small fw-semibold text-secondary">No. Box File</label>
-                                <input type="text" name="no_box" value="{{ old('no_box') }}" class="form-control rounded-3" placeholder="Contoh: 04">
+                            <div class="col-12">
+                                <x-pilih-lokasi :rak="old('nomor_rak')" :tingkat="old('no_tingkat')" :box="old('no_box')" />
                             </div>
 
                             <div class="col-12">
@@ -456,58 +550,39 @@
                         <div class="row g-2 mb-3">
                             <div class="col-12 col-md-6">
                                 <label class="form-label small fw-semibold text-secondary">Tanggal Dokumen</label>
-                                <input type="date" name="tanggal_dokumen" id="editTanggalDokumen" class="form-control rounded-3">
+                                <input type="date" name="tanggal_dokumen" id="editTanggal" class="form-control rounded-3">
                             </div>
                             <div class="col-12 col-md-6">
                                 <label class="form-label small fw-semibold text-secondary">Unit Kerja</label>
-                                <input type="text" name="unit" id="editUnit" class="form-control rounded-3" placeholder="Contoh: Cilacap">
+                                <input type="text" name="unit" id="editUnit" class="form-control rounded-3">
                             </div>
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label small fw-semibold text-secondary mb-1">Lokasi Arsip Fisik</label>
-                            <div class="row g-2">
-                                <div class="col-4">
-                                    <label class="form-label text-muted" style="font-size: 0.72rem;">Nomor Rak</label>
-                                    <input type="text" name="nomor_rak" id="editNomorRak" class="form-control rounded-3" placeholder="Contoh: 01">
-                                </div>
-                                <div class="col-4">
-                                    <label class="form-label text-muted" style="font-size: 0.72rem;">No. Tingkat</label>
-                                    <input type="text" name="no_tingkat" id="editNoTingkat" class="form-control rounded-3" placeholder="Contoh: 2">
-                                </div>
-                                <div class="col-4">
-                                    <label class="form-label text-muted" style="font-size: 0.72rem;">No. Box File</label>
-                                    <input type="text" name="no_box" id="editNoBox" class="form-control rounded-3" placeholder="Contoh: 04">
-                                </div>
-                            </div>
+                            <x-pilih-lokasi />
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label small fw-semibold text-secondary mb-1">Berkas Dokumen</label>
 
                             <div id="boxFileSaatIni" class="p-3 mb-2 bg-light border rounded-3 align-items-center justify-content-between" style="display: none;">
-                                <div class="d-flex align-items-center gap-2 text-truncate me-2">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2a7f72" stroke-width="2" class="flex-shrink-0">
-                                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
-                                        <polyline points="14 2 14 8 20 8"></polyline>
-                                    </svg>
-                                    <div class="text-truncate">
-                                        <div class="text-muted" style="font-size: 0.72rem;">Berkas saat ini:</div>
-                                        <div id="editNamaFile" class="fw-bold text-dark text-truncate" style="font-size: 0.85rem;"></div>
-                                    </div>
+                                <div class="text-truncate me-2">
+                                    <div class="text-muted" style="font-size: 0.72rem;">Berkas saat ini:</div>
+                                    <div id="editNamaFile" class="fw-bold text-dark text-truncate" style="font-size: 0.85rem;"></div>
                                 </div>
                                 <span class="badge bg-white text-secondary border px-2 py-1" style="font-size: 0.72rem;">Tersimpan</span>
                             </div>
 
                             <label class="form-label text-muted mb-1" style="font-size: 0.75rem;">Ganti Berkas Dokumen (Opsional)</label>
-                            <input type="file" id="editFileInput" name="file_dokumen" class="form-control rounded-3" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg">
+                            <input type="file" id="editFileInput" name="file_dokumen" class="form-control rounded-3" accept=".pdf,.doc,.docx,.xls,.xlsx,.png,.jpg,.jpeg">
                             <div id="errorBerkasUbah" class="text-danger small mt-1 fw-semibold" style="display: none;"></div>
                             <small id="hintBerkasUbah" class="text-muted" style="font-size: 0.72rem;">Format: PDF, DOCX, XLSX (Maks. 20MB). Kosongkan jika tidak ingin mengganti berkas.</small>
                         </div>
 
                         <div class="mb-3">
                             <label class="form-label small fw-semibold text-secondary">Deskripsi / Isi Dokumen</label>
-                            <textarea name="deskripsi" id="editDeskripsi" class="form-control rounded-3" rows="2" placeholder="Contoh: - Kontrak Pengadaan"></textarea>
+                            <textarea name="deskripsi" id="editDeskripsi" class="form-control rounded-3" rows="2"></textarea>
                         </div>
                     </div>
 
@@ -523,58 +598,171 @@
     <div class="modal fade" id="modalHapus" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-sm">
             <div class="modal-content rounded-4 border-0 shadow">
-                <div class="modal-body p-4 text-center">
-                    <div class="d-inline-flex align-items-center justify-content-center p-3 rounded-circle bg-danger-subtle text-danger mb-3">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M3 6h18m-2 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                        </svg>
-                    </div>
-                    <h5 class="fw-bold mb-2">Hapus Dokumen?</h5>
-                    <p class="text-muted small mb-3">Dokumen <strong id="hapusNomor" class="text-dark"></strong> akan dipindahkan ke arsip sampah.</p>
-
-                    <form id="formHapus" method="POST">
-                        @csrf
-                        @method('DELETE')
-                        <div class="d-flex gap-2">
-                            <button type="button" class="btn btn-light rounded-3 w-50" data-bs-dismiss="modal">Batal</button>
-                            <button type="submit" id="btnSubmitHapus" class="btn btn-danger rounded-3 w-50">Hapus</button>
+                <form id="formHapus" method="POST">
+                    @csrf
+                    @method('DELETE')
+                    <div class="modal-body p-4 text-center">
+                        <h6 class="fw-bold text-dark mb-1">Hapus Dokumen?</h6>
+                        <p class="text-muted small mb-3">Dokumen <strong id="hapusNomorDokumen"></strong> akan dihapus permanen.</p>
+                        <div class="d-flex justify-content-center gap-2">
+                            <button type="button" class="btn btn-light btn-sm rounded-3 px-3" data-bs-dismiss="modal">Batal</button>
+                            <button type="submit" class="btn btn-danger btn-sm rounded-3 px-3 fw-semibold">Ya, Hapus</button>
                         </div>
-                    </form>
-                </div>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
 
     <div id="popupPeringatanUkuran" class="position-fixed top-0 start-0 w-100 h-100 d-none justify-content-center align-items-center" style="background-color: rgba(0, 0, 0, 0.55); z-index: 9999;">
         <div class="card border-0 shadow-lg rounded-4 p-4 text-center mx-3" style="max-width: 420px; width: 100%; background: #ffffff;">
-            <div class="d-inline-flex align-items-center justify-content-center mx-auto mb-3 rounded-circle" style="width: 60px; height: 60px; background-color: #fee2e2; color: #dc2626;">
-                <svg xmlns="http://www.w3.org/2000/svg" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <line x1="12" y1="8" x2="12" y2="12"></line>
-                    <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                </svg>
-            </div>
             <h5 class="fw-bold text-dark mb-2">Ukuran Berkas Terlalu Besar</h5>
-            <p class="text-muted small mb-3">
-                Berkas <strong id="namaBerkasPopup" class="text-dark"></strong> melebihi batas maksimal yang diizinkan sistem.
-            </p>
+            <p class="text-muted small mb-3">Berkas <strong id="namaBerkasPopup" class="text-dark"></strong> melebihi batas maksimal yang diizinkan sistem.</p>
             <div class="p-2 mb-3 rounded-3 bg-light border small text-secondary">
                 <div>Ukuran berkas Anda: <strong id="ukuranBerkasPopup" class="text-danger"></strong></div>
                 <div>Batas maksimal berkas: <strong>20 MB</strong></div>
             </div>
-            <p class="text-muted small mb-3">Silakan pilih kembali berkas lain yang berukuran lebih kecil.</p>
-            <button type="button" id="btnTutupPopupUkuran" class="btn btn-primary rounded-3 w-100 py-2 fw-semibold">
-                Saya Mengerti
-            </button>
+            <button type="button" id="btnTutupPopupUkuran" class="btn btn-primary rounded-3 w-100 py-2 fw-semibold">Saya Mengerti</button>
         </div>
     </div>
 
-    @push('scripts')
     <script src="{{ asset('js/admin/pemusnahan-pilih.js') }}"></script>
+
     <script>
+    (function () {
+        const selectApis = new Map();
+
+        function pasangScrollDropdown(selectEl) {
+            if (!selectEl) return null;
+            if (selectApis.has(selectEl)) {
+                const api = selectApis.get(selectEl);
+                api.sinkron();
+                return api;
+            }
+
+            selectEl.style.display = 'none';
+
+            const wrap = document.createElement('div');
+            wrap.className = 'sc-select-wrap';
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'sc-select-btn';
+
+            const list = document.createElement('ul');
+            list.className = 'sc-select-list';
+
+            wrap.appendChild(btn);
+            wrap.appendChild(list);
+            selectEl.parentNode.insertBefore(wrap, selectEl.nextSibling);
+
+            function sinkron() {
+                list.innerHTML = '';
+                const selectedOption = selectEl.options[selectEl.selectedIndex];
+                btn.textContent = selectedOption ? selectedOption.text : 'Pilih...';
+
+                Array.from(selectEl.options).forEach((opt, idx) => {
+                    const li = document.createElement('li');
+                    li.className = 'sc-select-option';
+                    li.textContent = opt.text;
+
+                    if (opt.disabled) {
+                        li.classList.add('is-disabled');
+                    }
+                    if (idx === selectEl.selectedIndex) {
+                        li.classList.add('is-selected');
+                    }
+
+                    li.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (opt.disabled) return;
+
+                        selectEl.selectedIndex = idx;
+                        btn.textContent = opt.text;
+                        wrap.classList.remove('is-open');
+                        selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+                        sinkron();
+                    });
+
+                    list.appendChild(li);
+                });
+            }
+
+            btn.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                const sedangBuka = wrap.classList.contains('is-open');
+                document.querySelectorAll('.sc-select-wrap.is-open').forEach(el => {
+                    el.classList.remove('is-open');
+                });
+                if (!sedangBuka) {
+                    wrap.classList.add('is-open');
+                }
+            });
+
+            const obs = new MutationObserver(sinkron);
+            obs.observe(selectEl, { childList: true, subtree: true, attributes: true });
+
+            const api = { sinkron };
+            selectApis.set(selectEl, api);
+            sinkron();
+            return api;
+        }
+
+        function initSemuaSelect() {
+            document.querySelectorAll('select').forEach(pasangScrollDropdown);
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initSemuaSelect);
+        } else {
+            initSemuaSelect();
+        }
+
+        document.addEventListener('shown.bs.modal', function () {
+            initSemuaSelect();
+        });
+
+        document.addEventListener('click', function () {
+            document.querySelectorAll('.sc-select-wrap.is-open').forEach(el => {
+                el.classList.remove('is-open');
+            });
+        });
+
+        const modalBagian = document.getElementById('modalBagian');
+        const modalKodeSurat = document.getElementById('modalKodeSurat');
+        if (modalBagian && modalKodeSurat) {
+            const opsiAsli = Array.from(modalKodeSurat.options).map(o => o.cloneNode(true));
+
+            function saringKodeSurat() {
+                const bagianId = modalBagian.value;
+                const nilaiSaatIni = modalKodeSurat.value;
+
+                modalKodeSurat.innerHTML = '';
+                opsiAsli.forEach(opt => {
+                    if (!opt.value || !bagianId || opt.dataset.bagian === bagianId) {
+                        modalKodeSurat.appendChild(opt.cloneNode(true));
+                    }
+                });
+
+                const masihAda = Array.from(modalKodeSurat.options).some(o => o.value === nilaiSaatIni);
+                modalKodeSurat.value = masihAda ? nilaiSaatIni : '';
+                pasangScrollDropdown(modalKodeSurat);
+            }
+
+            modalBagian.addEventListener('change', function () {
+                pasangScrollDropdown(modalBagian);
+                saringKodeSurat();
+            });
+        }
+    })();
+    </script>
+
+    <script>
+    (function () {
         const kolomTabel = document.getElementById('kolomTabel');
         const panelDetail = document.getElementById('panelDetail');
-        const btnTutupDetail = document.getElementById('btnTutupDetail');
         const framePreview = document.getElementById('framePreview');
         const noticeNonPreview = document.getElementById('noticeNonPreview');
         const noticeJudulEkstensi = document.getElementById('noticeJudulEkstensi');
@@ -585,226 +773,166 @@
         const btnDetailUbah = document.getElementById('btnDetailUbah');
         const btnDetailHapus = document.getElementById('btnDetailHapus');
 
-        document.querySelectorAll('.btn-buka-preview').forEach(elem => {
+        function tandaiBaris(id) {
+            document.querySelectorAll('.baris-dokumen').forEach(function (row) {
+                row.classList.remove('table-success');
+            });
+
+            const baris = id ? document.getElementById('baris-' + id) : null;
+
+            if (baris) {
+                baris.classList.add('table-success');
+            }
+        }
+
+        document.querySelectorAll('.btn-buka-preview').forEach(function (elem) {
             elem.addEventListener('click', function () {
-                const id = this.getAttribute('data-id');
-                const nomor = this.getAttribute('data-nomor');
-                const judul = this.getAttribute('data-judul');
-                const ekstensi = (this.getAttribute('data-ekstensi') || '').toLowerCase();
-                const downloadUrl = this.getAttribute('data-download');
-                const previewUrl = this.getAttribute('data-preview');
+                const id = this.dataset.id;
+                const ekstensi = (this.dataset.ekstensi || '').toLowerCase();
 
                 kolomTabel.classList.remove('col-12');
                 kolomTabel.classList.add('col-12', 'col-lg-7');
                 panelDetail.classList.remove('d-none');
 
-                previewNomor.textContent = nomor || '-';
-                previewJudul.textContent = judul;
-                btnDetailDownload.href = downloadUrl;
+                previewNomor.textContent = this.dataset.nomor || '-';
+                previewJudul.textContent = this.dataset.judul || '';
+                btnDetailDownload.href = this.dataset.download;
 
                 if (ekstensi === 'pdf' || ['png', 'jpg', 'jpeg'].includes(ekstensi)) {
-                    framePreview.style.display = 'block';
                     noticeNonPreview.style.display = 'none';
-                    framePreview.src = previewUrl;
+                    framePreview.style.display = 'block';
+                    framePreview.src = this.dataset.preview;
                 } else {
                     framePreview.src = '';
                     framePreview.style.display = 'none';
                     noticeNonPreview.style.display = 'flex';
                     noticeJudulEkstensi.textContent = 'Berkas .' + ekstensi.toUpperCase();
-                    btnNoticeDownload.href = downloadUrl;
+                    btnNoticeDownload.href = this.dataset.download;
                 }
 
                 btnDetailUbah.onclick = function () {
-                    const triggerBtn = document.querySelector(`.btn-edit[data-id="${id}"]`);
-                    if (triggerBtn) triggerBtn.click();
+                    const tombol = document.querySelector('.btn-edit[data-id="' + id + '"]');
+                    if (tombol) tombol.click();
                 };
 
                 btnDetailHapus.onclick = function () {
-                    const triggerBtn = document.querySelector(`.btn-delete[data-id="${id}"]`);
-                    if (triggerBtn) triggerBtn.click();
+                    const tombol = document.querySelector('.btn-delete[data-id="' + id + '"]');
+                    if (tombol) tombol.click();
                 };
 
-                document.querySelectorAll('.baris-dokumen').forEach(row => row.classList.remove('table-success'));
-                const barisAktif = document.getElementById(`baris-${id}`);
-                if (barisAktif) barisAktif.classList.add('table-success');
+                tandaiBaris(id);
             });
         });
 
-        btnTutupDetail.addEventListener('click', function () {
+        document.getElementById('btnTutupDetail').addEventListener('click', function () {
             framePreview.src = '';
             framePreview.style.display = 'none';
             noticeNonPreview.style.display = 'none';
             panelDetail.classList.add('d-none');
             kolomTabel.classList.remove('col-lg-7');
             kolomTabel.classList.add('col-12');
-
-            document.querySelectorAll('.baris-dokumen').forEach(row => row.classList.remove('table-success'));
+            tandaiBaris(null);
         });
 
-        document.querySelectorAll('.btn-edit').forEach(button => {
+        document.querySelectorAll('.btn-edit').forEach(function (button) {
             button.addEventListener('click', function () {
-                const id = this.getAttribute('data-id');
-                const nomor = this.getAttribute('data-nomor');
-                const judul = this.getAttribute('data-judul');
-                const tanggal = this.getAttribute('data-tanggal');
-                const unit = this.getAttribute('data-unit');
-                const lokasi = this.getAttribute('data-lokasi') || '';
-                const deskripsi = this.getAttribute('data-deskripsi');
-                const file = this.getAttribute('data-file');
+                const lokasi = this.dataset.lokasiTeks || '';
+                const cocokRak = lokasi.match(/Rak\s*([^/]+)/i);
+                const cocokTingkat = lokasi.match(/Tingkat\s*([^/]+)/i);
+                const cocokBox = lokasi.match(/Box\s*([^/]+)/i);
 
-                document.getElementById('formUbah').action = `/dokumen/${id}`;
-                const editNomorDokumen = document.getElementById('editNomorDokumen');
-                if (editNomorDokumen) editNomorDokumen.textContent = nomor || '';
+                document.getElementById('formUbah').action = '/dokumen/' + this.dataset.id;
+                document.getElementById('editNomorDokumen').textContent = this.dataset.nomor || '';
+                document.getElementById('editJudul').value = this.dataset.judul || '';
+                document.getElementById('editTanggal').value = this.dataset.tanggal || '';
+                document.getElementById('editUnit').value = this.dataset.unit || '';
+                document.getElementById('editDeskripsi').value = this.dataset.deskripsi || '';
 
-                document.getElementById('editJudul').value = judul || '';
-                document.getElementById('editTanggalDokumen').value = tanggal || '';
-                document.getElementById('editUnit').value = unit || '';
-                document.getElementById('editDeskripsi').value = deskripsi || '';
+                window.isiLokasi(
+                    document.querySelector('#formUbah [data-lokasi]'),
+                    this.dataset.nomorRak || (cocokRak ? cocokRak[1].trim() : ''),
+                    this.dataset.noTingkat || (cocokTingkat ? cocokTingkat[1].trim() : ''),
+                    this.dataset.noBox || (cocokBox ? cocokBox[1].trim() : '')
+                );
 
-                const matchRak = lokasi.match(/Rak\s*([^/]+)/i);
-                const matchTingkat = lokasi.match(/Tingkat\s*([^/]+)/i);
-                const matchBox = lokasi.match(/Box\s*([^/]+)/i);
+                const inputFile = document.getElementById('editFileInput');
+                inputFile.value = '';
+                inputFile.classList.remove('is-invalid');
+                document.getElementById('errorBerkasUbah').style.display = 'none';
+                document.getElementById('hintBerkasUbah').style.display = 'block';
 
-                document.getElementById('editNomorRak').value = matchRak ? matchRak[1].trim() : (lokasi ? lokasi : '');
-                document.getElementById('editNoTingkat').value = matchTingkat ? matchTingkat[1].trim() : '';
-                document.getElementById('editNoBox').value = matchBox ? matchBox[1].trim() : '';
+                const kotakFile = document.getElementById('boxFileSaatIni');
 
-                const editFileInput = document.getElementById('editFileInput');
-                if (editFileInput) {
-                    editFileInput.value = '';
-                    editFileInput.classList.remove('is-invalid');
-                }
-
-                const errorBerkasUbah = document.getElementById('errorBerkasUbah');
-                if (errorBerkasUbah) errorBerkasUbah.style.display = 'none';
-
-                const hintBerkasUbah = document.getElementById('hintBerkasUbah');
-                if (hintBerkasUbah) hintBerkasUbah.style.display = 'block';
-
-                const boxFileSaatIni = document.getElementById('boxFileSaatIni');
-                const editNamaFile = document.getElementById('editNamaFile');
-
-                if (file) {
-                    editNamaFile.textContent = file;
-                    boxFileSaatIni.style.display = 'flex';
+                if (this.dataset.file) {
+                    document.getElementById('editNamaFile').textContent = this.dataset.file;
+                    kotakFile.style.display = 'flex';
                 } else {
-                    boxFileSaatIni.style.display = 'none';
+                    kotakFile.style.display = 'none';
                 }
             });
         });
 
-        document.querySelectorAll('.btn-delete').forEach(button => {
+        document.querySelectorAll('.btn-delete').forEach(function (button) {
             button.addEventListener('click', function () {
-                const id = this.getAttribute('data-id');
-                const nomor = this.getAttribute('data-nomor');
-
-                document.getElementById('formHapus').action = `/dokumen/${id}`;
-                document.getElementById('hapusNomor').textContent = nomor || 'ini';
+                document.getElementById('formHapus').action = '/dokumen/' + this.dataset.id;
+                document.getElementById('hapusNomorDokumen').textContent = this.dataset.nomor || 'ini';
             });
         });
-
-        const formHapus = document.getElementById('formHapus');
-        const btnSubmitHapus = document.getElementById('btnSubmitHapus');
-        const modalHapus = document.getElementById('modalHapus');
-
-        if (formHapus && btnSubmitHapus) {
-            formHapus.addEventListener('submit', function () {
-                btnSubmitHapus.disabled = true;
-                btnSubmitHapus.innerHTML = '<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>Menghapus...';
-            });
-        }
-
-        if (modalHapus && btnSubmitHapus) {
-            modalHapus.addEventListener('hidden.bs.modal', function () {
-                btnSubmitHapus.disabled = false;
-                btnSubmitHapus.innerHTML = 'Hapus';
-            });
-        }
 
         const formUnggah = document.getElementById('formUnggah');
         const btnSubmitUnggah = document.getElementById('btnSubmitUnggah');
         const modalUnggah = document.getElementById('modalUnggah');
 
-        if (formUnggah && btnSubmitUnggah) {
-            formUnggah.addEventListener('submit', function () {
-                btnSubmitUnggah.disabled = true;
-                btnSubmitUnggah.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Mengunggah...';
-            });
+        formUnggah.addEventListener('submit', function () {
+            btnSubmitUnggah.disabled = true;
+            btnSubmitUnggah.textContent = 'Mengunggah...';
+        });
+
+        modalUnggah.addEventListener('hidden.bs.modal', function () {
+            formUnggah.reset();
+            formUnggah.querySelector('input[name="tanggal_dokumen"]').value = new Date().toISOString().split('T')[0];
+            btnSubmitUnggah.disabled = false;
+            btnSubmitUnggah.textContent = 'Unggah & Simpan';
+            document.getElementById('errorBerkasUnggah').style.display = 'none';
+            document.getElementById('hintBerkasUnggah').style.display = 'block';
+            document.getElementById('inputBerkasUnggah').classList.remove('is-invalid');
+        });
+
+        const popupUkuran = document.getElementById('popupPeringatanUkuran');
+
+        function tutupPopup() {
+            popupUkuran.classList.remove('d-flex');
+            popupUkuran.classList.add('d-none');
         }
 
-        if (modalUnggah) {
-            modalUnggah.addEventListener('hidden.bs.modal', function () {
-                if (formUnggah) {
-                    formUnggah.reset();
-                    const inputTanggal = formUnggah.querySelector('input[name="tanggal_dokumen"]');
-                    if (inputTanggal) {
-                        inputTanggal.value = new Date().toISOString().split('T')[0];
-                    }
-                    if (btnSubmitUnggah) {
-                        btnSubmitUnggah.disabled = false;
-                        btnSubmitUnggah.innerHTML = 'Unggah & Simpan';
-                    }
+        document.getElementById('btnTutupPopupUkuran').addEventListener('click', tutupPopup);
 
-                    const errorBerkasUnggah = document.getElementById('errorBerkasUnggah');
-                    const hintBerkasUnggah = document.getElementById('hintBerkasUnggah');
-                    const inputBerkasUnggah = document.getElementById('inputBerkasUnggah');
-                    if (errorBerkasUnggah) errorBerkasUnggah.style.display = 'none';
-                    if (hintBerkasUnggah) hintBerkasUnggah.style.display = 'block';
-                    if (inputBerkasUnggah) inputBerkasUnggah.classList.remove('is-invalid');
-                }
-            });
-        }
+        popupUkuran.addEventListener('click', function (e) {
+            if (e.target === popupUkuran) tutupPopup();
+        });
 
-        const popupPeringatanUkuran = document.getElementById('popupPeringatanUkuran');
-        const btnTutupPopupUkuran = document.getElementById('btnTutupPopupUkuran');
-        const namaBerkasPopup = document.getElementById('namaBerkasPopup');
-        const ukuranBerkasPopup = document.getElementById('ukuranBerkasPopup');
+        function cekUkuranBerkas(input, pesan, petunjuk) {
+            input.addEventListener('change', function () {
+                const berkas = this.files && this.files[0];
 
-        if (btnTutupPopupUkuran && popupPeringatanUkuran) {
-            btnTutupPopupUkuran.addEventListener('click', function () {
-                popupPeringatanUkuran.classList.remove('d-flex');
-                popupPeringatanUkuran.classList.add('d-none');
-            });
+                if (!berkas) return;
 
-            popupPeringatanUkuran.addEventListener('click', function (e) {
-                if (e.target === popupPeringatanUkuran) {
-                    popupPeringatanUkuran.classList.remove('d-flex');
-                    popupPeringatanUkuran.classList.add('d-none');
-                }
-            });
-        }
+                const ukuranMB = (berkas.size / (1024 * 1024)).toFixed(2);
 
-        function cekUkuranBerkas(inputEl, errorEl, hintEl) {
-            if (!inputEl) return;
-            inputEl.addEventListener('change', function () {
-                if (this.files && this.files[0]) {
-                    const file = this.files[0];
-                    const maxBytes = 20 * 1024 * 1024;
-                    const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
-
-                    if (file.size > maxBytes) {
-                        this.value = '';
-                        this.classList.add('is-invalid');
-                        if (errorEl) {
-                            errorEl.textContent = `Ukuran berkas terlalu besar (${sizeMB} MB). Maksimal ukuran yang diizinkan adalah 20 MB.`;
-                            errorEl.style.display = 'block';
-                        }
-                        if (hintEl) hintEl.style.display = 'none';
-
-                        if (popupPeringatanUkuran && namaBerkasPopup && ukuranBerkasPopup) {
-                            namaBerkasPopup.textContent = `"${file.name}"`;
-                            ukuranBerkasPopup.textContent = `${sizeMB} MB`;
-                            popupPeringatanUkuran.classList.remove('d-none');
-                            popupPeringatanUkuran.classList.add('d-flex');
-                        }
-                    } else {
-                        this.classList.remove('is-invalid');
-                        if (errorEl) {
-                            errorEl.textContent = '';
-                            errorEl.style.display = 'none';
-                        }
-                        if (hintEl) hintEl.style.display = 'block';
-                    }
+                if (berkas.size > 20 * 1024 * 1024) {
+                    this.value = '';
+                    this.classList.add('is-invalid');
+                    pesan.textContent = 'Ukuran berkas terlalu besar (' + ukuranMB + ' MB). Maksimal 20 MB.';
+                    pesan.style.display = 'block';
+                    petunjuk.style.display = 'none';
+                    document.getElementById('namaBerkasPopup').textContent = '"' + berkas.name + '"';
+                    document.getElementById('ukuranBerkasPopup').textContent = ukuranMB + ' MB';
+                    popupUkuran.classList.remove('d-none');
+                    popupUkuran.classList.add('d-flex');
+                } else {
+                    this.classList.remove('is-invalid');
+                    pesan.style.display = 'none';
+                    petunjuk.style.display = 'block';
                 }
             });
         }
@@ -820,35 +948,6 @@
             document.getElementById('errorBerkasUbah'),
             document.getElementById('hintBerkasUbah')
         );
-
-        const selectBagian = document.getElementById('modalBagian');
-        const selectKodeSurat = document.getElementById('modalKodeSurat');
-
-        if (selectBagian && selectKodeSurat) {
-            const originalOptions = Array.from(selectKodeSurat.options);
-
-            function filterKodeSurat() {
-                const selectedBagianId = selectBagian.value;
-                const currentValue = selectKodeSurat.value;
-
-                selectKodeSurat.innerHTML = '';
-
-                originalOptions.forEach(opt => {
-                    if (!opt.value || !selectedBagianId || opt.dataset.bagian === selectedBagianId) {
-                        selectKodeSurat.appendChild(opt.cloneNode(true));
-                    }
-                });
-
-                if (Array.from(selectKodeSurat.options).some(o => o.value === currentValue)) {
-                    selectKodeSurat.value = currentValue;
-                } else {
-                    selectKodeSurat.selectedIndex = 0;
-                }
-            }
-
-            selectBagian.addEventListener('change', filterKodeSurat);
-            filterKodeSurat();
-        }
+    })();
     </script>
-    @endpush
 </x-admin.layout>
