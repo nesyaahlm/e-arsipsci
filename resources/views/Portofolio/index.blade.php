@@ -142,6 +142,7 @@
                                                 data-item="{{ json_encode($item->kodeSurat) }}">
                                             Lihat &amp; Kelola ({{ $item->kodeSurat->count() }})
                                         </button>
+                                    </div>
                                 @else
                                     <div class="d-flex align-items-center gap-2">
                                         <span class="text-muted small fst-italic">Belum ada klasifikasi sampel</span>
@@ -389,7 +390,7 @@
                     });
                 }
 
-                                                var modalKlasifikasi = document.getElementById('modalKlasifikasiPortofolio');
+                var modalKlasifikasi = document.getElementById('modalKlasifikasiPortofolio');
                 var btnBukaFormKlasifikasi = document.getElementById('btnBukaFormKlasifikasi');
                 var boxFormTambahKlasifikasi = document.getElementById('boxFormTambahKlasifikasi');
                 var btnBatalTambahKlasifikasi = document.getElementById('btnBatalTambahKlasifikasi');
@@ -425,7 +426,7 @@
                         var subtitleEl = document.getElementById('modalKlasifikasiSubtitle');
                         subtitleEl.textContent = 'Kelola standarisasi komoditas dan klasifikasi sampel untuk portofolio ini.';
 
-                        formTambahKlasifikasi.action = '/portofolio/' + portofolioId + '/klasifikasi';
+                        formTambahKlasifikasi.action = '{{ url('portofolio') }}/' + portofolioId + '/klasifikasi';
 
                         if (boxAksiHeaderKlasifikasi) boxAksiHeaderKlasifikasi.classList.remove('d-none');
                         var thAksi = document.querySelector('#modalKlasifikasiPortofolio .th-aksi-klasifikasi');
@@ -461,7 +462,7 @@
                             } else {
                                 kolomAksi = `
                                     <td class="pe-3 py-2 text-center">
-                                        <form method="POST" action="/portofolio/klasifikasi/${ks.id}" onsubmit="return confirm('Hapus klasifikasi ${ks.kode}?')">
+                                        <form method="POST" action="{{ url('portofolio/klasifikasi') }}/${ks.id}" onsubmit="return confirm('Hapus klasifikasi ${ks.kode}?')">
                                             <input type="hidden" name="_token" value="${csrfToken}">
                                             <input type="hidden" name="_method" value="DELETE">
                                             <button type="submit" class="btn btn-outline-danger btn-sm p-1 rounded-2" style="width: 28px; height: 28px;" title="Hapus">
