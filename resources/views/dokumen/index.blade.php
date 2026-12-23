@@ -538,7 +538,9 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
-                <form id="formUbah" method="POST" enctype="multipart/form-data">
+                {{-- <form id="formUbah" method="POST" enctype="multipart/form-data"> --}}
+                    <form id="formUbah" method="POST" enctype="multipart/form-data" data-url="{{ route('dokumen.update', '__ID__') }}"></form>
+
                     @csrf
                     @method('PUT')
                     <div class="modal-body p-4">
@@ -598,7 +600,8 @@
     <div class="modal fade" id="modalHapus" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-sm">
             <div class="modal-content rounded-4 border-0 shadow">
-                <form id="formHapus" method="POST">
+                {{-- <form id="formHapus" method="POST"> --}}
+                    <form id="formHapus" method="POST" data-url="{{ route('dokumen.destroy', '__ID__') }}">
                     @csrf
                     @method('DELETE')
                     <div class="modal-body p-4 text-center">
@@ -841,7 +844,9 @@
                 const cocokTingkat = lokasi.match(/Tingkat\s*([^/]+)/i);
                 const cocokBox = lokasi.match(/Box\s*([^/]+)/i);
 
-                document.getElementById('formUbah').action = '/dokumen/' + this.dataset.id;
+                // document.getElementById('formUbah').action = '/dokumen/' + this.dataset.id;
+                const formUbah = document.getElementById('formUbah');
+                formUbah.action = formUbah.dataset.url.replace('__ID__', this.dataset.id);
                 document.getElementById('editNomorDokumen').textContent = this.dataset.nomor || '';
                 document.getElementById('editJudul').value = this.dataset.judul || '';
                 document.getElementById('editTanggal').value = this.dataset.tanggal || '';
@@ -874,7 +879,9 @@
 
         document.querySelectorAll('.btn-delete').forEach(function (button) {
             button.addEventListener('click', function () {
-                document.getElementById('formHapus').action = '/dokumen/' + this.dataset.id;
+                // document.getElementById('formHapus').action = '/dokumen/' + this.dataset.id;
+                const formHapus = document.getElementById('formHapus');
+                formHapus.action = formHapus.dataset.url.replace('__ID__', this.dataset.id);
                 document.getElementById('hapusNomorDokumen').textContent = this.dataset.nomor || 'ini';
             });
         });
