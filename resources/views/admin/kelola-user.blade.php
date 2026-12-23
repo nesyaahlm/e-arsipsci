@@ -5,7 +5,7 @@
 
     <div class="mb-3">
         <h1 class="h4 fw-bold text-primary mb-0">Kelola User</h1>
-        <p class="text-secondary small mb-0">Atur akun, role, dan layanan. Akun non-aktif tidak dapat digunakan.</p>
+        <p class="text-secondary small mb-0">Atur akun, dan role. Akun non-aktif tidak dapat digunakan.</p>
     </div>
 
     @if (session('sukses'))
@@ -48,7 +48,6 @@
                         <th>Nama</th>
                         <th>Email</th>
                         <th>Role</th>
-                        <th>Layanan</th>
                         <th>Status</th>
                         <th>Aksi</th>
                     </tr>
@@ -60,7 +59,7 @@
                             <td>{{ $u->name }}</td>
                             <td>{{ $u->email }}</td>
                             <td><span class="ku-role">{{ $u->role }}</span></td>
-                            <td>{{ $u->layanan?->nama ?? '-' }}</td>
+                            {{-- <td>{{ $u->layanan?->nama ?? '-' }}</td> --}}
                             <td>
                                 <span class="ku-status {{ $u->status }}">{{ $u->status === 'aktif' ? 'Aktif' : 'Non - Aktif' }}</span>
                             </td>
@@ -72,7 +71,7 @@
                                     data-name="{{ $u->name }}"
                                     data-email="{{ $u->email }}"
                                     data-role="{{ $u->role }}"
-                                    data-layanan="{{ $u->layanan_id }}"
+                                    {{-- data-layanan="{{ $u->layanan_id }}" --}}
                                     data-status="{{ $u->status }}"
                                     data-self="{{ $self ? 1 : 0 }}">
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
@@ -140,7 +139,7 @@
                                 @error('role')<div class="invalid-feedback">{{ $message }}</div>@enderror
                             </div>
 
-                            <div class="col-12 col-md-6">
+                            {{-- <div class="col-12 col-md-6">
                                 <label for="u-layanan" class="ku-label">Layanan</label>
                                 <select id="u-layanan" name="layanan_id" class="form-select ku-field @error('layanan_id') is-invalid @enderror">
                                     <option value="">- Tanpa layanan -</option>
@@ -149,7 +148,7 @@
                                     @endforeach
                                 </select>
                                 @error('layanan_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
-                            </div>
+                            </div> --}}
 
                             <div class="col-12 col-md-6 d-none" id="wrapStatus">
                                 <label for="u-status" class="ku-label">Status</label>
@@ -198,7 +197,7 @@
             var fName = document.getElementById('u-name');
             var fEmail = document.getElementById('u-email');
             var fRole = document.getElementById('u-role');
-            var fLayanan = document.getElementById('u-layanan');
+            // var fLayanan = document.getElementById('u-layanan');
             var fStatus = document.getElementById('u-status');
 
             function setMode(mode, id, self) {
@@ -229,14 +228,14 @@
                     fName.value = btn.dataset.name;
                     fEmail.value = btn.dataset.email;
                     fRole.value = btn.dataset.role;
-                    fLayanan.value = btn.dataset.layanan || '';
+                    // fLayanan.value = btn.dataset.layanan || '';
                     fStatus.value = btn.dataset.status;
                 } else {
                     setMode('create', null, false);
                     fName.value = '';
                     fEmail.value = '';
                     fRole.value = 'user';
-                    fLayanan.value = '';
+                    // fLayanan.value = '';
                     fStatus.value = 'aktif';
                 }
             });

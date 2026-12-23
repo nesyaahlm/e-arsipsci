@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Mail\PasswordSementaraMail;
-use App\Models\Layanan;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -20,7 +19,7 @@ class KelolaController extends Controller
     {
         $q = trim((string) $request->query('q', ''));
 
-        $users = User::with('layanan')
+        $users = User::query()
             ->when($q !== '', function ($query) use ($q) {
                 $query->where(function ($sub) use ($q) {
                     $sub->where('name', 'like', "%{$q}%")
@@ -31,9 +30,7 @@ class KelolaController extends Controller
             ->paginate(10)
             ->withQueryString();
 
-        $layanan = Layanan::orderBy('id')->get();
-
-        return view('admin.kelola-user', compact('users', 'layanan', 'q'));
+        return view('admin.kelola-user', compact('users', 'q'));
     }
 
     public function store(Request $request)
@@ -42,7 +39,6 @@ class KelolaController extends Controller
             'name' => 'required|string|max:255',
             'email' => 'required|email|max:255|unique:users,email',
             'role' => ['required', Rule::in(['admin', 'user'])],
-            'layanan_id' => 'required_if:role,user|nullable|exists:layanan,id',
         ], $this->pesan());
 
         $passwordSementara = Str::password(10, true, true, false, false);
@@ -51,7 +47,6 @@ class KelolaController extends Controller
             'name' => $data['name'],
             'email' => $data['email'],
             'role' => $data['role'],
-            'layanan_id' => $data['layanan_id'] ?? null,
             'status' => 'aktif',
             'password' => $passwordSementara,
         ]);
@@ -83,7 +78,6 @@ class KelolaController extends Controller
             'name' => 'required|string|max:255',
             'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
             'role' => $self ? 'nullable' : ['required', Rule::in(['admin', 'user'])],
-            'layanan_id' => 'required_if:role,user|nullable|exists:layanan,id',
             'status' => $self ? 'nullable' : ['required', Rule::in(['aktif', 'nonaktif'])],
         ], $this->pesan());
 
@@ -97,7 +91,6 @@ class KelolaController extends Controller
         $user->name = $data['name'];
         $user->email = $data['email'];
         $user->role = $data['role'];
-        $user->layanan_id = $data['layanan_id'] ?? null;
         $user->status = $data['status'];
         $user->save();
 
@@ -155,8 +148,6 @@ class KelolaController extends Controller
             'email.unique' => 'Email sudah dipakai user lain.',
             'role.required' => 'Role wajib dipilih.',
             'role.in' => 'Role tidak valid.',
-            'layanan_id.required_if' => 'Layanan wajib dipilih untuk role user.',
-            'layanan_id.exists' => 'Layanan tidak ditemukan.',
             'status.required' => 'Status wajib dipilih.',
             'status.in' => 'Status tidak valid.',
         ];
