@@ -102,7 +102,7 @@
                         <th class="text-center" style="width: 120px;">Aksi</th>
                     </tr>
                 </thead>
-                aku <tbody>
+                <tbody>
                     @forelse ($daftarBagian as $index => $bagian)
                         @php
                             $bisaKelola = !is_null($bagian->cabang_id);
@@ -114,7 +114,6 @@
                                     {{ $bagian->kode }}
                                 </span>
                             </td>
-                            <td class="text-start fw-semibold text-dark">{{ $bagian->nama }}</td>
                             <td class="text-start">
                                 <div class="fw-semibold text-dark">{{ $bagian->nama }}</div>
                                 @if (!$bisaKelola)
