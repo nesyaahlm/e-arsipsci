@@ -45,6 +45,7 @@
             <table class="table ku-table align-middle">
                 <thead>
                     <tr>
+                        <th>No</th>
                         <th>Nama</th>
                         <th>Email</th>
                         <th>Role</th>
@@ -56,6 +57,7 @@
                     @forelse ($users as $u)
                         @php $self = $u->id === auth()->id(); @endphp
                         <tr>
+                            <td class="text-center">{{ $users->firstItem() + $loop->index }}</td>
                             <td>{{ $u->name }}</td>
                             <td>{{ $u->email }}</td>
                             <td><span class="ku-role">{{ $u->role }}</span></td>
